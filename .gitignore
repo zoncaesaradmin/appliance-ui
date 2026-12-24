@@ -40,3 +40,4 @@ bin/
 verification/browser/results/
 verification/browser/playwright-report/
 .DS_Store
+/scripts/__pycache__/

@@ -9,7 +9,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/openapi-types.ts'],
-      reportsDirectory: process.env.UI_COVERAGE_DIR || '../../.run/verification/react',
+      reportsDirectory: process.env.UI_COVERAGE_DIR || '.run/verification/react',
       reporter: ['text', 'json', 'json-summary', 'html', 'lcov'],
     },
   },

@@ -1,15 +1,14 @@
 # Browser verification
 
-Run the complete browser check from the `appliance-code` root:
+Run the complete browser check from the `appliance-ui` root:
 
 ```sh
-make verify-ui-browser
+make verify-browser
 ```
 
-The target installs both locked dependency sets and the matching Chromium
-revision, then runs the suite. A Linux runner also needs Chromium's system
-libraries. After setup, `npm run test:browser` in `services/controlplane-ui`
-reruns the suite without reinstalling dependencies.
+The target installs both locked dependency sets and Chromium, then runs the
+suite. A Linux runner also needs Chromium's system libraries. After setup,
+`npm run test:browser` reruns the suite without reinstalling dependencies.
 
 Playwright starts a loopback Vite mock server on port 5187, exercises the
 normal SPA routes with per-test API fixtures, and blocks external requests.
@@ -132,8 +131,8 @@ Use a device and screen reader to verify announcements and touch exploration.
   feedback states, and the recovery showcase. They use Apple Silicon,
   macOS 27.2.1, and the lockfile's Playwright
   Chromium. Run
-  `UI_COMPARE=1 make verify-ui-browser` at the repo root on the baseline
-  platform. On other platforms use `make verify-ui-browser` for interaction,
+  `UI_COMPARE=1 make verify-browser` at the repo root on the baseline
+  platform. On other platforms use `make verify-browser` for interaction,
   accessibility, layout and captures. Keep the report and results directories
   as artifacts for review, including traces and image diffs on failure.
   Inspect actual/expected/diff before explicitly updating the intended
@@ -145,5 +144,5 @@ Use a device and screen reader to verify announcements and touch exploration.
   Chromium viewports and automated accessibility checks.
 
 Repository `make verify` continues to run the existing source, unit, and
-contract checks. Run `make verify-ui-browser` after it exits. Both commands
+contract checks. Run `make verify-browser` after it exits. Both commands
 can reinstall the UI dependencies that the Vite test server reads.

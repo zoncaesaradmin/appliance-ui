@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
 # Built only on the Linux build server/CI, inside the shared dev
-# container (see docs/dev-container.md) — never on a developer laptop.
+# container for signed releases. See README.md for local OCI builds.
 
 # Build/tooling stages use BUILDPLATFORM (host-native node/go). Final runtime
 # uses TARGETPLATFORM from buildah --arch. Cross-arch packaging must not RUN

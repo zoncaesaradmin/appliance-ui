@@ -23,12 +23,15 @@ build: install
 
 verify: build
 	npm run openapi:check
-	npm run test:ui
+	node --test scripts/*.node-test.mjs
+	bash scripts/test-controlplane-ui-build-context.sh
 	GOWORK=off go vet -mod=vendor ./...
-	GOWORK=off go test -mod=vendor -race ./...
+	@files="$$(gofmt -l cmd internal)" && { test -z "$$files" || { printf 'Unformatted Go files:\n%s\n' "$$files" >&2; exit 1; }; }
+	bash scripts/verify-coverage.sh
 
 verify-browser: install
 	npm --prefix verification/browser ci
+	npm --prefix verification/browser exec -- playwright install chromium
 	npm run test:browser
 
 image:

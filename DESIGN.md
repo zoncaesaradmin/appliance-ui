@@ -27,7 +27,7 @@ routes and the console versus application palette boundaries remain unchanged.
 - Provider login uses its own artwork, scoped CSS, copy, and OTP client. It does not accept appliance usernames or passwords.
 - Constraints: React/Vite, keep operator authentication separate from application identity; discovery map tiles are an onboarding-only online enhancement and the signed-in shell remains usable without them
 
-The planned [Zonity Admin Team](../../docs/adr/0015-zonity-office.md) reuses the
+The planned [Zonity Admin Team](https://github.com/zoncaesaradmin/appliance-code/blob/main/docs/adr/0015-zonity-office.md) reuses the
 Provider OTP entry. The signed-in work shell will show the registered work
 type, selected Zonity or business, and role. An Admin appointment starts
 with a request. Authorized inviters assign Staff roles. The existing Provider
@@ -142,7 +142,7 @@ targets only requests rejected before channel submission.
 ## Resource freshness and palette boundaries
 
 Use the shared session-owned resource hooks and domain keys described in
-[UI resource lifecycle](../../docs/ui-resource-lifecycle.md). Refresh only the
+[UI resource lifecycle](https://github.com/zoncaesaradmin/appliance-code/blob/main/docs/ui-resource-lifecycle.md). Refresh only the
 affected resource/card. Preserve successful content, dirty inputs, focus, map and
 player state during background reads. Show a quiet updating indicator or a targeted
 retry warning; a failed read after a successful write must still say the write was
@@ -332,7 +332,7 @@ empty surfaces, and a bordered recovery panel with the shared secondary button.
 The dev showcase exercises these patterns in its Read recovery and Write
 recovery sections with synthetic state at phone and desktop widths.
 
-See the [UX guide](../../docs/frontend-ux.md) for journey briefs and the
+See the [UX guide](https://github.com/zoncaesaradmin/appliance-code/blob/main/docs/frontend-ux.md) for journey briefs and the
 [browser workflow](verification/README.md) for review.
 
 - Use the `--workspace-space-*` scale in `workspace.css`. It is based on

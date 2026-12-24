@@ -10,7 +10,7 @@ import { customerResources } from "../customer/resources";
 import { useCustomerPurchases } from "../customer/useCustomerPurchases";
 import { providerResources } from "../provider/resources";
 import { useProviderOfferings } from "../provider/useOfferings";
-import { commerceAPI, money, type DeliveredLine, type Order, type OrderPage, type WorkFilters } from "./api";
+import { commerceAPI, money, type WaterDeliveryConfirmation, type Order, type OrderPage, type WorkFilters } from "./api";
 import { orderStatusLabel, orderStatusLabels } from "./orderStatus";
 import { WaterDeliveryDayView } from "./WaterDeliverySchedule";
 import { deliveryDateTime } from "./waterDeliveryTime";
@@ -175,10 +175,10 @@ function OrderListContent({ resource, loadMore, provider, timeZone, canFulfill =
     if (order.offering_slug) availableOfferings.set(order.offering_slug, order.offering_name);
   }
   if (filters.offering && !availableOfferings.has(filters.offering)) availableOfferings.set(filters.offering, filters.offering);
-  function changeStatus(order: Order, next: string, delivered?: DeliveredLine[]) {
+  function changeStatus(order: Order, next: string, delivery?: WaterDeliveryConfirmation) {
     if (!provider) return;
     const refresh = async () => { setPages([]); return await retry(); };
-    void action.run(() => commerceAPI.setStatus(provider, order, next, delivered), async () => {
+    void action.run(() => commerceAPI.setStatus(provider, order, next, delivery), async () => {
       const applyStatus = (items: Order[]) => items.map(item => item.id === order.id ? { ...item, status: next } : item);
       resource.update(current => current && { ...current, orders: applyStatus(current.orders) });
       setPages(current => current.map(page => ({ ...page, orders: applyStatus(page.orders) })));
@@ -257,6 +257,9 @@ function OrderListContent({ resource, loadMore, provider, timeZone, canFulfill =
                 onClick={() => next === "fulfilled" && order.offering_slug === "water-can" ? setCompleting(order.id) : changeStatus(order, next)}>{nextLabels[next]}</button>
             ))}</div>}
           </div>
+          {order.empty_cans_returned !== undefined && <p className="workspace-muted">Empty cans returned: {order.empty_cans_returned}</p>}
+          {provider && completing !== order.id && order.can_balance?.tracked &&
+            <p className="workspace-muted">Cans currently with customer: {order.can_balance.cans_with_customer}</p>}
           {provider && completing === order.id && order.status === "accepted" && <WaterDeliveryForm key={order.id} order={order}
             saving={updating || !!orderError} onCancel={() => setCompleting(undefined)}
             onConfirm={lines => changeStatus(order, "fulfilled", lines)} />}
@@ -313,10 +316,15 @@ function DeliveryQuantity({ lines }: { lines: Order["lines"] }) {
 }
 
 function WaterDeliveryForm({ order, saving, onCancel, onConfirm }: {
-  order: Order; saving: boolean; onCancel: () => void; onConfirm: (lines: DeliveredLine[]) => void;
+  order: Order; saving: boolean; onCancel: () => void; onConfirm: (delivery: WaterDeliveryConfirmation) => void;
 }) {
   const [problem, setProblem] = useState("");
   const [edits, setEdits] = useState<Record<number, string>>({});
+  const [returned, setReturned] = useState("");
+  const [opening, setOpening] = useState("0");
+  const tracking = order.can_balance?.tracked ?? false;
+  const previouslyHeld = tracking ? order.can_balance!.cans_with_customer : Number(opening);
+  const returnedCount = returned === "" ? NaN : Number(returned);
   const fields = order.lines.map(line => ({
     line, value: edits[line.line_number] ?? String(line.quantity)
   }));
@@ -324,16 +332,19 @@ function WaterDeliveryForm({ order, saving, onCancel, onConfirm }: {
     line_number: line.line_number, quantity: value === "" ? NaN : Number(value)
   }));
   const complete = counts.every(({ quantity }) => Number.isInteger(quantity) && quantity >= 0 && quantity <= maxWaterDeliveryQuantity);
+  const delivered = counts.reduce((total, line) => total + line.quantity, 0);
+  const canBalanceValid = Number.isSafeInteger(previouslyHeld) && previouslyHeld >= 0 && (tracking || opening !== "" && previouslyHeld <= 50000) &&
+    Number.isSafeInteger(returnedCount) && returnedCount >= 0 && returnedCount <= 50000 && returnedCount <= previouslyHeld + delivered;
   const amount = counts.reduce((total, line, index) => total + line.quantity * order.lines[index].unit_price_minor, 0);
   return <form className="order-feedback" onSubmit={event => {
     event.preventDefault();
-    if (saving || !complete) return;
+    if (saving || !complete || !canBalanceValid) return;
     if (!counts.some(line => line.quantity > 0)) {
       setProblem("Enter at least one delivered can.");
       return;
     }
     setProblem("");
-    onConfirm(counts);
+    onConfirm({ delivered_lines: counts, empty_cans_returned: returnedCount, ...(tracking ? {} : { opening_cans: previouslyHeld }) });
   }}>
     <p>Adjust the quantities if needed. Enter 0 for any undelivered item.</p>
     {fields.map(({ line, value }) => <label className="workspace-field" key={line.line_number}>
@@ -345,6 +356,18 @@ function WaterDeliveryForm({ order, saving, onCancel, onConfirm }: {
           setProblem("");
         }} />
     </label>)}
+    {tracking ? <p className="workspace-muted">Cans already with customer: {previouslyHeld}</p> : <label className="workspace-field">
+      Cans already with customer (opening count)
+      <input className="workspace-input" type="number" min="0" max="50000" step="1" required disabled={saving}
+        value={opening} onChange={event => setOpening(event.target.value)} />
+      <small className="workspace-muted">Set this once when you start tracking.</small>
+    </label>}
+    <label className="workspace-field">Empty cans returned
+      <input className="workspace-input" type="number" min="0" max={Math.min(50000, (Number.isFinite(previouslyHeld) ? previouslyHeld : 0) + (complete ? delivered : 0))} step="1"
+        required disabled={saving} value={returned} onChange={event => setReturned(event.target.value)} />
+    </label>
+    {complete && <button className="button button--secondary" type="button" disabled={saving} onClick={() => setReturned(String(delivered))}>Same as delivered</button>}
+    {complete && canBalanceValid && <p><strong>Cans with customer after delivery: {previouslyHeld + delivered - returnedCount}</strong></p>}
     {complete && Number.isSafeInteger(amount) && <output>Final charge <strong>{money(amount, order.currency)}</strong></output>}
     {problem && <p role="alert">{problem}</p>}
     <div className="workspace-actions">

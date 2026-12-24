@@ -2599,7 +2599,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Record empty cans collected from a Water Can customer
+         * @description Records returns without a delivery or payment. Counts are scoped to the supplier and customer across currencies and months.
+         */
+        patch: operations["recordProviderWaterCanReturn"];
         trace?: never;
     };
     "/api/provider/v1/offering/pricing-customers": {
@@ -5012,6 +5016,14 @@ export interface components {
             total_minor: number;
             /** @description Charge based on explicitly confirmed Water Can delivery quantities. */
             delivered_total_minor?: number;
+            /** @description Empty cans collected during this delivery, when inventory was tracked. */
+            empty_cans_returned?: number;
+            /** @description Current physical inventory for this supplier and customer across currencies. */
+            can_balance?: {
+                tracked: boolean;
+                /** Format: int64 */
+                cans_with_customer: number;
+            };
             /** Format: date-time */
             created_at: string;
             feedback?: {
@@ -5048,6 +5060,10 @@ export interface components {
             order_id: string;
             status: string;
             next_status: string;
+            /** @description Empty cans collected during Water Can delivery. Defaults to zero when omitted by older clients. */
+            empty_cans_returned?: number;
+            /** @description Cans already with this customer before inventory tracking. Send only on the first tracked movement. */
+            opening_cans?: number;
             /** @description Required when completing a Water Can order. Supply each line once with its final delivered count, which may be below or above the ordered count. At least one line must have a positive count. */
             delivered_lines?: {
                 line_number: number;
@@ -5069,6 +5085,21 @@ export interface components {
             /** @example 2026-12 */
             current_month: string;
             accounts: components["schemas"]["WaterKhataAccount"][];
+            /** @description Physical cans, separate from monetary balances. Historical deliveries before tracking are excluded. */
+            can_inventory?: components["schemas"]["WaterCanInventory"][];
+        };
+        WaterCanInventory: {
+            provider_id: string;
+            provider_name: string;
+            tracked: boolean;
+            /** Format: int64 */
+            opening_cans: number;
+            /** Format: int64 */
+            delivered_cans: number;
+            /** Format: int64 */
+            returned_cans: number;
+            /** Format: int64 */
+            cans_with_customer: number;
         };
         WaterKhataAccount: {
             provider_id: string;
@@ -11459,6 +11490,109 @@ export interface operations {
                 };
             };
             /** @description Expected a JSON request. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Commerce temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordProviderWaterCanReturn: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    provider_id: string;
+                    /** @description Identifies the customer through a Water Can order owned by the supplier. */
+                    order_id: string;
+                    empty_cans_returned: number;
+                    /** @description Cans already with the customer before tracking began. Only accepted on the first inventory movement. */
+                    opening_cans?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Return recorded or replayed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Access denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Water Can order unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Inventory balance or recorded movement conflicts with the request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Expected JSON. */
             415: {
                 headers: {
                     [name: string]: unknown;

@@ -26,11 +26,14 @@ export type CartLine = MenuItem & { quantity: number; available: boolean };
 export type CartGroup = components["schemas"]["OfferingCartGroup"];
 export type Cart = { version: number; lines: CartLine[]; groups: CartGroup[] };
 export type DeliveredLine = { line_number: number; quantity: number };
+export type WaterDeliveryConfirmation = { delivered_lines: DeliveredLine[]; empty_cans_returned: number; opening_cans?: number };
 export type Order = {
   id: string; purchase_id: string; provider_id: string; provider_name?: string; geo_zone_id: string; offering_slug: string; offering_name: string;
   status: string; fulfillment_details: string; currency: string; total_minor: number; created_at: string;
   feedback?: { rating?: number; not_served: boolean; comment: string };
   delivered_total_minor?: number;
+  empty_cans_returned?: number;
+  can_balance?: { tracked: boolean; cans_with_customer: number };
   water_delivery?: WaterWindow;
   delivery_change?: { previous: WaterWindow; changed_at: string };
   lines: { line_number: number; offering_name: string; quantity: number; unit_price_minor: number; line_total_minor: number; ordered_quantity?: number; delivered_quantity?: number }[];
@@ -81,6 +84,8 @@ export const commerceAPI = {
   saveMenuPricing: (scope: MenuPricingScope, amount_minor: number | null) => call<void>("provider", "menu-pricing", {}, { method: "PUT", body: { ...scope, amount_minor } }),
   waterKhata: (provider: string, order: string, month: string, signal: AbortSignal) => call<WaterKhata>("provider", "water-khata", { provider_id: provider, order_id: order, month }, { signal }),
   recordWaterPayment: (body: WaterPayment, idempotencyKey: string) => call<void>("provider", "water-khata", {}, { method: "POST", body, idempotencyKey }),
+  recordWaterCanReturn: (body: operations["recordProviderWaterCanReturn"]["requestBody"]["content"]["application/json"], idempotencyKey: string) =>
+    call<void>("provider", "water-khata", {}, { method: "PATCH", body, idempotencyKey }),
   providerZonityCoverage: (provider: string, signal: AbortSignal) => call<components["schemas"]["ProviderZonityCoverage"]>("provider", "zonity-coverage", { provider_id: provider }, { signal }),
   setProviderZonityCoverage: (body: operations["setProviderZonityCoverage"]["requestBody"]["content"]["application/json"]) => call<void>("provider", "zonity-coverage", {}, { method: "PUT", body }),
   saveItem: (input: MenuItem) => call<MenuItem>("provider", "menu-items", {}, { method: "POST", body: input }),
@@ -97,8 +102,8 @@ export const commerceAPI = {
     provider_id: provider, offering_slug: filters.offering, status: filters.status, cursor,
     run_zone: filters.run?.zone ?? "", run_start: filters.run?.start ?? "", run_end: filters.run?.end ?? ""
   }, { signal }),
-  setStatus: (provider: string, item: Order, next: string, delivered?: DeliveredLine[]) => call<void>("provider", "work", {}, {
-    method: "PATCH", body: { provider_id: provider, order_id: item.id, status: item.status, next_status: next, delivered_lines: delivered }
+  setStatus: (provider: string, item: Order, next: string, delivery?: WaterDeliveryConfirmation) => call<void>("provider", "work", {}, {
+    method: "PATCH", body: { provider_id: provider, order_id: item.id, status: item.status, next_status: next, ...delivery }
   })
 };
 export function money(amount: number, currency: string) {

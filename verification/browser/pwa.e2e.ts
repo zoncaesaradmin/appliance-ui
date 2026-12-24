@@ -1002,6 +1002,8 @@ test("provider can confirm ordered Water Can quantities without editing", async 
   await expect(page.getByRole("spinbutton", { name: "Refill 10 L (2 ordered)" })).toHaveValue("2");
   await expect(page.getByRole("spinbutton", { name: "Refill 25 L (1 ordered)" })).toHaveValue("1");
   await expect(page.getByText(/Final charge.*110\.00/)).toBeVisible();
+  await page.getByRole("spinbutton", { name: "Empty cans returned" }).fill("1");
+  await expect(page.getByText("Cans with customer after delivery: 2")).toBeVisible();
   for (const viewport of [narrow, wide]) {
     await page.setViewportSize(viewport);
     await confirm.scrollIntoViewIfNeeded();
@@ -1014,7 +1016,7 @@ test("provider can confirm ordered Water Can quantities without editing", async 
   await expect(confirm).toHaveCount(0);
   expect(submissions).toEqual([{
     provider_id: order.provider_id, order_id: order.id, status: "accepted", next_status: "fulfilled",
-    delivered_lines: [{ line_number: 1, quantity: 2 }, { line_number: 2, quantity: 1 }]
+    delivered_lines: [{ line_number: 1, quantity: 2 }, { line_number: 2, quantity: 1 }], empty_cans_returned: 1, opening_cans: 0
   }]);
 });
 
@@ -1035,6 +1037,7 @@ test("provider settles extra Water Can deliveries at the saved rate for Work, Ac
   });
   const later = { ...order, id: "later-order", purchase_id: "later-receipt", status: "declined" };
   let paid = 0;
+  let returned = 1;
   let failJuly = true;
   await page.route(url => url.pathname === "/api/provider/v1/offering/water-khata", route => {
     if (route.request().method() === "POST") {
@@ -1043,13 +1046,20 @@ test("provider settles extra Water Can deliveries at the saved rate for Work, Ac
       paid = 1025;
       return route.fulfill({ status: 204 });
     }
+    if (route.request().method() === "PATCH") {
+      expect(route.request().postDataJSON()).toEqual({ provider_id: order.provider_id, order_id: order.id, empty_cans_returned: 1 });
+      expect(route.request().headers()["idempotency-key"]).toBeTruthy();
+      returned++;
+      return route.fulfill({ status: 204 });
+    }
     const current = "2026-08";
     const month = new URL(route.request().url()).searchParams.get("month") || current;
     if (month === "2026-07" && failJuly) {
       failJuly = false;
       return route.fulfill({ status: 503, json: {} });
     }
-    return route.fulfill({ json: { month, current_month: current, accounts: month === current ? [{
+    return route.fulfill({ json: { month, current_month: current, can_inventory: month === current ? [{ provider_id: order.provider_id, provider_name: business,
+      tracked: true, opening_cans: 0, delivered_cans: deliveredCount, returned_cans: returned, cans_with_customer: deliveredCount - returned }] : [], accounts: month === current ? [{
       provider_id: order.provider_id, provider_name: business, currency: "INR", cans: deliveredCount, opening_minor: 0,
       charges_minor: deliveryCharge, payments_minor: paid, balance_minor: deliveryCharge - paid
     }] : [] } });
@@ -1058,7 +1068,7 @@ test("provider settles extra Water Can deliveries at the saved rate for Work, Ac
     if (route.request().method() === "PATCH") {
       expect(route.request().postDataJSON()).toEqual({
         provider_id: order.provider_id, order_id: order.id, status: "accepted", next_status: "fulfilled",
-        delivered_lines: [{ line_number: 1, quantity: deliveredCount }]
+        delivered_lines: [{ line_number: 1, quantity: deliveredCount }], empty_cans_returned: 1, opening_cans: 0
       });
       order = { ...order, status: "fulfilled" };
       completed = true;
@@ -1100,6 +1110,7 @@ test("provider settles extra Water Can deliveries at the saved rate for Work, Ac
   await page.getByRole("button", { name: "Mark completed" }).click();
   const count = page.getByRole("spinbutton", { name: "Refill 10 L (2 ordered)" });
   await expect(count).toHaveValue("2");
+  await page.getByRole("spinbutton", { name: "Empty cans returned" }).fill("0");
   await count.clear();
   await page.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(count).toHaveValue("");
@@ -1108,6 +1119,8 @@ test("provider settles extra Water Can deliveries at the saved rate for Work, Ac
   await page.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(page.getByText("Enter at least one delivered can.")).toBeVisible();
   await count.fill(String(deliveredCount));
+  await page.getByRole("spinbutton", { name: "Empty cans returned" }).fill("1");
+  await expect(page.getByText("Cans with customer after delivery: 2")).toBeVisible();
   await expect(page.getByText(/Final charge.*105\.00/)).toBeVisible();
   await noOverflow(page);
   await accessibility(page);
@@ -1131,6 +1144,10 @@ test("provider settles extra Water Can deliveries at the saved rate for Work, Ac
   const year = khata.getByRole("spinbutton", { name: "Year" });
   await expect(khata.getByRole("heading", { name: "August 2026" })).toBeVisible();
   await expect(khata.getByText("₹105.00", { exact: true }).first()).toBeVisible();
+  await expect(khata.locator("dl div").filter({ hasText: "Cans with customer" }).locator("dd")).toHaveText("2");
+  await khata.getByRole("spinbutton", { name: "Empty cans returned" }).fill("1");
+  await khata.getByRole("button", { name: "Record return" }).click();
+  await expect(khata.locator("dl div").filter({ hasText: "Cans with customer" }).locator("dd")).toHaveText("1");
   await expect(khata.getByRole("button", { name: "Show month" })).toHaveCount(0);
   await page.setViewportSize({ width: 320, height: 720 });
   await noOverflow(page);

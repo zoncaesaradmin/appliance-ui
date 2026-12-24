@@ -32,6 +32,21 @@ export function WaterKhata({ provider, orderID, canRecord, opener, onClose }: {
       empty={data?.accounts.length === 0 ? "No Water Can khata activity for this period." : undefined} />
     {data && <>
       <h3>{monthLabel.format(new Date(`${data.month}-01T00:00:00Z`))}</h3>
+      {data.can_inventory?.map(inventory => <section key={inventory.provider_id} className="offering-menu-stack">
+        <h3>Can inventory</h3>
+        {inventory.tracked ? <dl className="water-khata-totals">
+          <div><dt>Opening cans</dt><dd>{inventory.opening_cans}</dd></div>
+          <div><dt>Delivered this month</dt><dd>{inventory.delivered_cans}</dd></div>
+          <div><dt>Empties returned</dt><dd>{inventory.returned_cans}</dd></div>
+          <div><dt>Cans with customer</dt><dd>{inventory.cans_with_customer}</dd></div>
+        </dl> : <p className="workspace-muted">Can inventory tracking has not started.</p>}
+        {canRecord && data.month === data.current_month && (!inventory.tracked || inventory.cans_with_customer > 0) &&
+          <CanReturnForm inventory={inventory} orderID={orderID} action={action}
+            disabled={Boolean(statement.error) || statement.refreshing} onRecorded={async () => {
+              await statement.invalidate([["provider", "orders", provider]], false, false);
+              return statement.retry();
+            }} />}
+      </section>)}
       {data.accounts.map(account => <section key={account.currency} className="offering-menu-stack">
         <dl className="water-khata-totals">
           {([
@@ -49,6 +64,47 @@ export function WaterKhata({ provider, orderID, canRecord, opener, onClose }: {
     </>}
     <ActionFeedback {...action} resourceReportsRefresh temporarySuccess />
   </WorkspaceDialog>;
+}
+
+function CanReturnForm({ inventory, orderID, action, disabled, onRecorded }: {
+  inventory: components["schemas"]["WaterCanInventory"]; orderID: string; action: ReturnType<typeof useAction>;
+  disabled: boolean; onRecorded: () => unknown;
+}) {
+  const attempt = useRef<{ payload: string; key: string }>();
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (disabled || action.working) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const returned = Number(fields.get("returned"));
+    const opening = inventory.tracked ? undefined : Number(fields.get("opening"));
+    const held = inventory.tracked ? inventory.cans_with_customer : opening!;
+    void action.run(async () => {
+      if (!Number.isSafeInteger(returned) || returned < 1 || returned > 50000 || returned > held ||
+          (opening !== undefined && (!Number.isSafeInteger(opening) || opening < 0 || opening > 50000))) {
+        throw new Error("Enter a return count within the number of cans with the customer.");
+      }
+      const body = { provider_id: inventory.provider_id, order_id: orderID, empty_cans_returned: returned, opening_cans: opening };
+      const payload = JSON.stringify(body);
+      if (attempt.current?.payload !== payload) attempt.current = { payload, key: randomUUID() };
+      await commerceAPI.recordWaterCanReturn(body, attempt.current.key);
+    }, () => {
+      attempt.current = undefined;
+      form.reset();
+      return onRecorded();
+    }, "Empty cans returned.", onRecorded);
+  }
+  return <form className="offering-menu-stack" onSubmit={submit}>
+    {!inventory.tracked && <label className="workspace-field">Cans already with customer (opening count)
+      <input className="workspace-input" type="number" name="opening" min="0" max="50000" step="1" defaultValue="0"
+        required disabled={disabled || action.working} />
+    </label>}
+    <label className="workspace-field">Empty cans returned
+      <input className="workspace-input" type="number" name="returned" min="1" max={inventory.tracked ? Math.min(50000, inventory.cans_with_customer) : 50000}
+        step="1" required disabled={disabled || action.working} />
+    </label>
+    <div><button className="button button--primary" type="submit" disabled={disabled || action.working}>Record return</button></div>
+  </form>;
 }
 
 function PeriodPicker({ month, current, disabled, onSelect }: {

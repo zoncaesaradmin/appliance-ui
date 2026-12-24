@@ -32,3 +32,11 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Local UI build and verification output
+node_modules/
+bin/
+.run/
+verification/browser/results/
+verification/browser/playwright-report/
+.DS_Store

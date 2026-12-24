@@ -1,0 +1,2 @@
+# Keep vendored Go dependencies byte-for-byte as imported.
+/vendor/** -whitespace

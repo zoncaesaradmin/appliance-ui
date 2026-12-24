@@ -1,0 +1,6 @@
+.git
+**/node_modules
+bin
+.run
+verification/browser/playwright-report
+verification/browser/results

@@ -71,3 +71,46 @@ it("pages through owned Zonities and saves a reordered list for the selected one
     advertisements: [{ id: bills.id, enabled: true }, { id: water.id, enabled: true }]
   });
 });
+
+it("lists every library ad even when no ads are placed and saves only the selected placement", async () => {
+  api.listZonityAdministrators.mockReset().mockResolvedValue({ zonities: [{ id: "south", name: "South Court" }] });
+  api.listZonityAdvertisements.mockResolvedValue({ geo_zone_id: "south", version: 1, advertisements: [] });
+  await render();
+  await act(async () => Array.from(element.querySelectorAll("button")).find(button => button.textContent === "Zonity placements")!.click());
+  const picker = element.querySelector("select")!;
+  await act(async () => {
+    picker.value = "south";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  const switches = element.querySelectorAll<HTMLButtonElement>('[role="switch"]');
+  expect(Array.from(switches, button => button.getAttribute("aria-checked"))).toEqual(["false", "false"]);
+  expect(element.querySelectorAll("select")).toHaveLength(1);
+  await act(async () => switches[1].click());
+  expect(element.querySelector('[aria-label="Bills in South Court"]')!.getAttribute("aria-checked")).toBe("true");
+  expect(api.replaceZonityAdvertisements).not.toHaveBeenCalled();
+  await act(async () => Array.from(element.querySelectorAll("button")).find(button => button.textContent === "Save Zonity list")!.click());
+  expect(api.replaceZonityAdvertisements).toHaveBeenCalledWith("south", { version: 1, advertisements: [{ id: bills.id, enabled: true }] });
+});
+
+it("can enable an unplaced ad when the saved list is full of enabled and disabled placements", async () => {
+  const ads = Array.from({ length: 50 }, (_, index) => ({ ...water, id: (index + 1).toString(16).padStart(32, "0"), title: `Ad ${index + 1}` }));
+  api.listAdvertisements.mockResolvedValue({ advertisements: [...ads, bills] });
+  api.listZonityAdministrators.mockReset().mockResolvedValue({ zonities: [{ id: "south", name: "South Court" }] });
+  api.listZonityAdvertisements.mockResolvedValue({ geo_zone_id: "south", version: 1,
+    advertisements: ads.map((ad, index) => ({ ...ad, sort_order: index, assigned: index !== 0 })) });
+  await render();
+  await act(async () => Array.from(element.querySelectorAll("button")).find(button => button.textContent === "Zonity placements")!.click());
+  const picker = element.querySelector("select")!;
+  await act(async () => {
+    picker.value = "south";
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  const toggle = element.querySelector<HTMLButtonElement>('[aria-label="Bills in South Court"]')!;
+  expect(toggle.disabled).toBe(false);
+  await act(async () => toggle.click());
+  expect(element.querySelectorAll('[role="switch"]')).toHaveLength(51);
+  expect(element.querySelector<HTMLButtonElement>('[aria-label="Ad 1 in South Court"]')!.disabled).toBe(true);
+  await act(async () => Array.from(element.querySelectorAll("button")).find(button => button.textContent === "Save Zonity list")!.click());
+  expect(api.replaceZonityAdvertisements).toHaveBeenCalledWith("south", { version: 1,
+    advertisements: [...ads.slice(1), bills].map(ad => ({ id: ad.id, enabled: true })) });
+});

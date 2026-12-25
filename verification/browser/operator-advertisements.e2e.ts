@@ -51,12 +51,22 @@ test("operator creates and places an advertisement from the library", async ({ p
   await expect(picker.getByRole("option", { name: "Oak Court" })).toHaveCount(0);
   await picker.selectOption("greenwood");
   const list = placements.getByRole("region", { name: "Greenwood Residency dashboard advertisements" });
+  const waterSwitch = list.getByRole("switch", { name: "Water can delivery in Greenwood Residency" });
+  const billsSwitch = list.getByRole("switch", { name: "Bills in Greenwood Residency" });
+  const newSwitch = list.getByRole("switch", { name: "Courtyard update in Greenwood Residency" });
+  await expect(list.getByRole("switch")).toHaveCount(3);
+  await expect(list.getByRole("combobox", { name: "Add from library" })).toHaveCount(0);
+  await expect(waterSwitch).toBeChecked();
+  await expect(billsSwitch).toBeChecked();
+  await expect(newSwitch).not.toBeChecked();
   await list.getByRole("button", { name: "Move down Water can delivery" }).click();
-  await list.getByRole("combobox", { name: "Add from library" }).selectOption({ label: "Courtyard update" });
-  await list.getByRole("button", { name: "Hide here Bills" }).click();
+  await newSwitch.click();
+  await billsSwitch.click();
   await main.getByRole("button", { name: "Ad library", exact: true }).click();
   await main.getByRole("button", { name: "Zonity placements" }).click();
   await expect(list.getByText("Unsaved changes", { exact: true })).toBeVisible();
+  await expect(newSwitch).toBeChecked();
+  await expect(billsSwitch).not.toBeChecked();
   const save = page.waitForRequest(request => request.method() === "PUT" &&
     new URL(request.url()).pathname === "/api/v1/operator/zonities/greenwood/advertisements");
   await list.getByRole("button", { name: "Save Zonity list" }).click();
@@ -66,7 +76,9 @@ test("operator creates and places an advertisement from the library", async ({ p
     { id: "cccccccccccccccccccccccccccccccc", enabled: true },
   ] });
   await expect(list.getByRole("status").filter({ hasText: "Zonity advertisements saved." })).toBeVisible();
-  await expect(list.getByText("Hidden in this Zonity")).toBeVisible();
+  await expect(billsSwitch).not.toBeChecked();
+  await expect(waterSwitch).toBeChecked();
+  await expect(newSwitch).toBeChecked();
   await noOverflow(page);
   await accessibility(page);
   await capture(page, "operator-ad-placements-320", { fullPage: true });

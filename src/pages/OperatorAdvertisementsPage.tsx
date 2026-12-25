@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { ActionFeedback, FeedbackMessage, ResourceState } from "../platform/components/AsyncFeedback";
 import { StatusBadge } from "../platform/components/StatusBadge";
+import { ToggleSwitch } from "../platform/components/ToggleSwitch";
 import { WorkspaceDialog } from "../platform/components/WorkspaceDialog";
 import { WorkspacePageHeading } from "../platform/components/WorkspacePageHeading";
 import { compareZonityNames, MoreZonities, type ZonityChoice } from "../platform/components/ZonityPicker";
@@ -231,7 +232,7 @@ export function OperatorAdvertisementsPage() {
     <ActionFeedback working={false} error="" message={deleteAction.message} temporarySuccess />
     <section className="workspace-section operator-advertisements__section" aria-label="Ad library" hidden={view !== "library"}>
       {advertisements.length > 0 && <>
-        <p className="workspace-muted">To show an ad to members, add it under Zonity placements.</p>
+        <p className="workspace-muted">Enable ads for members under Zonity placements.</p>
         <ul className="workspace-list operator-advertisements__cards">
           {advertisements.map(advertisement => <li key={advertisement.id} className="workspace-resource operator-advertisement">
             <AdvertisementPreview advertisement={advertisement} />
@@ -338,9 +339,11 @@ function ZonityAdvertisements({ zonity, library, libraryReady, draft, setDraft }
   const rows = draft?.rows ?? saved?.advertisements ?? [];
   const stale = !!draft && draft.version !== saved?.version;
   const disabled = !saved || !!list.error || list.refreshing || action.working || stale;
-  const assigned = new Set(rows.map(row => row.id));
+  const placed = new Set(rows.map(row => row.id));
   const byID = new Map(library.map(item => [item.id, item]));
-  const available = library.filter(item => !assigned.has(item.id));
+  const available = library.filter(item => !placed.has(item.id));
+  const enabledCount = rows.filter(row => row.assigned).length;
+  const displayedRows = [...rows, ...available.map((item, index) => ({ ...item, sort_order: rows.length + index, assigned: false }))];
   function edit(next: ZonityAdvertisement[]) {
     if (!saved || disabled) return;
     setDraft({ version: saved.version, rows: next });
@@ -354,23 +357,26 @@ function ZonityAdvertisements({ zonity, library, libraryReady, draft, setDraft }
     edit(next);
   }
 
+  function toggle(row: ZonityAdvertisement) {
+    if (placed.has(row.id)) {
+      edit(rows.map(item => item.id === row.id ? { ...item, assigned: !item.assigned } : item));
+      return;
+    }
+    // Disabled placements retain their ordering until space is needed for a new ad.
+    const retained = rows.length < zonityListLimit ? rows : rows.filter(item => item.assigned);
+    if (libraryReady && retained.length < zonityListLimit) edit([...retained, { ...row, assigned: true }]);
+  }
+
   return <section className="operator-advertisements__placement-list" aria-label={zonity.name + " dashboard advertisements"}>
     <header className="workspace-resource__heading">
       <h2>{zonity.name}</h2>
       {draft && <StatusBadge status="unsaved-changes" tone="warning" />}
     </header>
     <ResourceState {...list} label="Zonity advertisements"
-      empty={saved && !rows.length ? "No ads are placed here. Add one from the library." : undefined} />
+      empty={saved && libraryReady && !displayedRows.length ? "No advertisements in the library yet." : undefined} />
     {stale && <FeedbackMessage tone="error">This Zonity list changed. Load the saved list before editing again.</FeedbackMessage>}
-    <label className="workspace-field">Add from library
-      <select className="workspace-input" value="" disabled={disabled || !libraryReady || !available.length || rows.length >= zonityListLimit} onChange={event => {
-        const advertisement = available.find(item => item.id === event.target.value);
-        if (advertisement) edit([...rows, { ...advertisement, sort_order: rows.length, assigned: true }]);
-      }}>
-        <option value="">{rows.length >= zonityListLimit ? "List full" : "Choose an advertisement"}</option>
-        {available.map(advertisement => <option key={advertisement.id} value={advertisement.id}>{advertisement.title}</option>)}
-      </select>
-    </label>
+    {enabledCount >= zonityListLimit && displayedRows.some(row => !row.assigned) &&
+      <p className="workspace-muted">Disable an ad to enable another. A Zonity can show up to {zonityListLimit} ads.</p>}
     <div className="workspace-actions">
       <button className="button button--primary" type="button" disabled={disabled || !draft} onClick={() => {
         if (!draft || disabled) return;
@@ -388,29 +394,31 @@ function ZonityAdvertisements({ zonity, library, libraryReady, draft, setDraft }
       }}>{stale ? "Use saved list" : "Discard list changes"}</button>}
     </div>
     <ActionFeedback {...action} temporarySuccess />
-    <ol className="workspace-list operator-advertisements__placements">
-      {rows.map((row, index) => {
+    {saved && <ol className="workspace-list operator-advertisements__placements">
+      {displayedRows.map((row, index) => {
         const details = byID.get(row.id) ?? row;
+        const isPlaced = placed.has(row.id);
         return <li key={row.id} className="workspace-resource workspace-row">
-          <div>
-            <strong>{details.title}</strong>
-            <p className="workspace-resource__meta">{!row.assigned ? "Hidden in this Zonity" :
-              !details.enabled ? "Disabled in library" : !details.has_image ? "Image needed" : draft ? "Visible after saving" : "Visible on dashboard"}</p>
+          <div className="operator-advertisements__placement-name">
+            <strong className="workspace-row__title">{details.title}</strong>
+            {!details.enabled ? <p className="workspace-resource__meta">Disabled in library</p> :
+              !details.has_image ? <p className="workspace-resource__meta">Image needed</p> : null}
           </div>
           <div className="workspace-actions">
-            <button className="button button--secondary workspace-icon-control" type="button" onClick={() => move(index, -1)}
+            {isPlaced && <><button className="button button--secondary workspace-icon-control" type="button" onClick={() => move(index, -1)}
               aria-label={"Move up " + details.title} title="Move up" disabled={disabled || index === 0}>
               <Icon name="arrow-left" className="operator-advertisements__up" />
             </button>
             <button className="button button--secondary workspace-icon-control" type="button" onClick={() => move(index, 1)}
               aria-label={"Move down " + details.title} title="Move down" disabled={disabled || index === rows.length - 1}>
               <Icon name="arrow-left" className="operator-advertisements__down" />
-            </button>
-            <button className="button button--secondary" type="button" disabled={disabled} onClick={() => edit(rows.map(item => item.id === row.id ? { ...item, assigned: !item.assigned } : item))}>{row.assigned ? "Hide here" : "Show here"}<span className="sr-only">{" " + details.title}</span></button>
-            <button className="button button--secondary" type="button" disabled={disabled} onClick={() => edit(rows.filter(item => item.id !== row.id))}>Remove<span className="sr-only">{" " + details.title}</span></button>
+            </button></>}
+            <ToggleSwitch name={`${details.title} in ${zonity.name}`} enabled={row.assigned}
+              disabled={disabled || (!isPlaced && !libraryReady) || (!row.assigned && enabledCount >= zonityListLimit)}
+              onChange={() => toggle(row)} />
           </div>
         </li>;
       })}
-    </ol>
+    </ol>}
   </section>;
 }

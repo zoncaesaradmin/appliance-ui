@@ -127,6 +127,9 @@
   gap: var(--workspace-space-3);
 }
 
+.operator-advertisements__placement-name { flex: 1 1 10rem; min-inline-size: 0; }
+.operator-advertisements__placements > li > .workspace-actions { margin-inline-start: auto; }
+
 .operator-advertisements__up { rotate: 90deg; }
 .operator-advertisements__down { rotate: -90deg; }
 

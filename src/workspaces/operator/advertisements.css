@@ -117,6 +117,14 @@
   align-items: end;
 }
 
+.operator-advertisements__zonity-results {
+  max-block-size: 18rem;
+  overflow-y: auto;
+  padding: var(--workspace-space-1);
+  margin: 0;
+  list-style: none;
+}
+
 .operator-advertisements__placement-list > header h2 { margin: 0; }
 
 .operator-advertisements__placements > li {

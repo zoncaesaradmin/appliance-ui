@@ -5,7 +5,7 @@ import { StatusBadge } from "../platform/components/StatusBadge";
 import { ToggleSwitch } from "../platform/components/ToggleSwitch";
 import { WorkspaceDialog } from "../platform/components/WorkspaceDialog";
 import { WorkspacePageHeading } from "../platform/components/WorkspacePageHeading";
-import { compareZonityNames, MoreZonities, type ZonityChoice } from "../platform/components/ZonityPicker";
+import { compareZonityNames, MoreZonities, ZonityChoiceButton, type ZonityChoice } from "../platform/components/ZonityPicker";
 import { useAction, useResource } from "../platform/useResource";
 import { operatorClient } from "../workspaces/operator/api";
 import { operatorResources } from "../workspaces/operator/resources";
@@ -280,61 +280,75 @@ function PlacementView({ library, libraryReady, selected, onSelect, drafts, setD
   library: Advertisement[]; libraryReady: boolean; selected?: ZonityChoice; onSelect: (zone?: ZonityChoice) => void;
   drafts: Record<string, ZonityDraft | undefined>; setDraft: (id: string, draft?: ZonityDraft) => void;
 }) {
-  const [search, setSearch] = useState("");
-  const [term, setTerm] = useState("");
-  const zonities = useResource(signal => operatorClient.listZonityAdministrators(term, 0, signal),
-    { key: [...operatorResources.advertisementZonities, term] });
-  const pageAction = useAction();
-  const options: ZonityChoice[] = [...(zonities.data?.zonities ?? [])];
-  if (selected && !options.some(zone => zone.id === selected.id)) options.push(selected);
-  options.sort(compareZonityNames);
-  const next = zonities.data?.next_offset;
-
+  const [choosing, setChoosing] = useState(!selected);
   return <section className="workspace-section operator-advertisements__section" aria-label="Zonity placements">
-    <p className="workspace-muted">Choose a Zonity to decide which ads appear on its dashboard and in what order.</p>
-    <div className="workspace-resource operator-advertisements__picker">
-      <form aria-label="Find a Zonity" onSubmit={event => {
-        event.preventDefault();
-        const query = search.trim();
-        if (query === term) void zonities.retry();
-        else setTerm(query);
-      }}>
-        <label className="workspace-field">Find a Zonity
-          <input type="search" className="workspace-input" value={search} maxLength={120}
-            onChange={event => setSearch(event.target.value)} />
-        </label>
-        <button type="submit" className="button button--secondary">Search</button>
-      </form>
-      <ResourceState {...zonities} label="Zonities"
-        empty={zonities.data && !zonities.data.zonities.length ? "No matching Zonities." : undefined} />
-      <label className="workspace-field">Zonity
-        <select className="workspace-input" value={selected?.id ?? ""} disabled={!zonities.data || !!zonities.error}
-          onChange={event => onSelect(options.find(zone => zone.id === event.target.value))}>
-          <option value="">Choose a Zonity</option>
-          {options.map(zone => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
-        </select>
-      </label>
-      {next !== undefined && !zonities.error && <MoreZonities disabled={pageAction.working || zonities.refreshing} onClick={() => {
-        void pageAction.run(() => operatorClient.listZonityAdministrators(term, next), page => {
-          zonities.update(current => current.next_offset === next ? {
-            ...page, zonities: [...new Map([...current.zonities, ...page.zonities].map(zone => [zone.id, zone])).values()],
-            next_offset: page.next_offset !== undefined && page.next_offset > next ? page.next_offset : undefined
-          } : current);
-        }, "");
-      }} />}
-      <ActionFeedback {...pageAction} workingLabel="Loading more Zonities…" />
-    </div>
-    {selected && <ZonityAdvertisements key={selected.id} zonity={selected} library={library} libraryReady={libraryReady}
-      draft={drafts[selected.id]} setDraft={draft => setDraft(selected.id, draft)} />}
+    {choosing || !selected ? <>
+      <p className="workspace-muted">Choose a Zonity to decide which ads appear on its dashboard and in what order.</p>
+      <PlacementZonityPicker onSelect={zone => {
+        onSelect(zone);
+        setChoosing(false);
+      }} onCancel={selected ? () => setChoosing(false) : undefined} />
+    </> : <ZonityAdvertisements key={selected.id} zonity={selected} library={library} libraryReady={libraryReady}
+      draft={drafts[selected.id]} setDraft={draft => setDraft(selected.id, draft)} onChangeZonity={() => setChoosing(true)} />}
   </section>;
 }
 
-function ZonityAdvertisements({ zonity, library, libraryReady, draft, setDraft }: {
+function PlacementZonityPicker({ onSelect, onCancel }: { onSelect: (zone: ZonityChoice) => void; onCancel?: () => void }) {
+  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState("");
+  const query = search.trim();
+  useEffect(() => {
+    if (query === term) return;
+    const timer = window.setTimeout(() => setTerm(query), 250);
+    return () => window.clearTimeout(timer);
+  }, [query, term]);
+  const zonities = useResource(signal => operatorClient.listZonityAdministrators(term, 0, signal),
+    { key: [...operatorResources.advertisementZonities, term] });
+  const pageAction = useAction();
+  const pending = query !== term;
+  const options = pending ? [] : [...(zonities.data?.zonities ?? [])].sort(compareZonityNames);
+  const next = zonities.data?.next_offset;
+  const disabled = pending || zonities.loading || zonities.refreshing || !!zonities.error;
+
+  return <div className="workspace-resource operator-advertisements__picker">
+    <form aria-label="Find a Zonity" onSubmit={event => {
+      event.preventDefault();
+      if (query === term) void zonities.retry();
+      else setTerm(query);
+    }}>
+      <label className="workspace-field">Find a Zonity
+        <input type="search" className="workspace-input" value={search} maxLength={120} autoFocus={!!onCancel}
+          placeholder="Search by name" onChange={event => { setSearch(event.target.value); pageAction.clearFeedback(); }} />
+      </label>
+      <button type="submit" className="button button--secondary">Search</button>
+    </form>
+    <ResourceState {...zonities} loading={pending || zonities.loading} label="Zonities"
+      empty={!pending && zonities.data && !options.length ? "No matching Zonities." : undefined} />
+    {options.length > 0 && <ul className="zonity-choice-list operator-advertisements__zonity-results" aria-label="Matching Zonities">
+      {options.map(zone => <li key={zone.id}><ZonityChoiceButton zone={zone} disabled={disabled} onSelect={() => onSelect(zone)} /></li>)}
+    </ul>}
+    {!pending && next !== undefined && !zonities.error && <MoreZonities disabled={pageAction.workingFor(term) || disabled} onClick={() => {
+      void pageAction.run(() => operatorClient.listZonityAdministrators(term, next), page => {
+        zonities.update(current => current.next_offset === next ? {
+          ...page, zonities: [...new Map([...current.zonities, ...page.zonities].map(zone => [zone.id, zone])).values()],
+          next_offset: page.next_offset !== undefined && page.next_offset > next ? page.next_offset : undefined
+        } : current);
+      }, "", undefined, term);
+    }} />}
+    {!pending && <ActionFeedback {...pageAction.feedbackFor(term)} working={pageAction.workingFor(term)} workingLabel="Loading more Zonities…" />}
+    {onCancel && <div><button type="button" className="button button--secondary" onClick={onCancel}>Cancel change</button></div>}
+  </div>;
+}
+
+function ZonityAdvertisements({ zonity, library, libraryReady, draft, setDraft, onChangeZonity }: {
   zonity: ZonityChoice; library: Advertisement[]; libraryReady: boolean; draft?: ZonityDraft; setDraft: (draft?: ZonityDraft) => void;
+  onChangeZonity: () => void;
 }) {
   const list = useResource(signal => operatorClient.listZonityAdvertisements(zonity.id, signal),
     { key: operatorResources.zonityAdvertisements(zonity.id) });
   const action = useAction();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   const saved = list.data;
   const rows = draft?.rows ?? saved?.advertisements ?? [];
   const stale = !!draft && draft.version !== saved?.version;
@@ -369,8 +383,11 @@ function ZonityAdvertisements({ zonity, library, libraryReady, draft, setDraft }
 
   return <section className="operator-advertisements__placement-list" aria-label={zonity.name + " dashboard advertisements"}>
     <header className="workspace-resource__heading">
-      <h2>{zonity.name}</h2>
-      {draft && <StatusBadge status="unsaved-changes" tone="warning" />}
+      <h2 ref={heading} tabIndex={-1}>{zonity.name}</h2>
+      <div className="workspace-actions">
+        {draft && <StatusBadge status="unsaved-changes" tone="warning" />}
+        <button type="button" className="button button--secondary" disabled={action.working} onClick={onChangeZonity}>Change Zonity</button>
+      </div>
     </header>
     <ResourceState {...list} label="Zonity advertisements"
       empty={saved && libraryReady && !displayedRows.length ? "No advertisements in the library yet." : undefined} />

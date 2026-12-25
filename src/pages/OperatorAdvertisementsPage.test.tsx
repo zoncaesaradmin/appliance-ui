@@ -47,6 +47,11 @@ async function render() {
   await act(async () => root.render(<ResourceBoundary><OperatorAdvertisementsPage /></ResourceBoundary>));
 }
 
+async function chooseSouth() {
+  const button = Array.from(element.querySelectorAll("button")).find(item => item.textContent === "South Court")!;
+  await act(async () => button.click());
+}
+
 it("pages through owned Zonities and saves a reordered list for the selected one", async () => {
   await render();
   expect(api.listZonityAdministrators).not.toHaveBeenCalled();
@@ -56,12 +61,8 @@ it("pages through owned Zonities and saves a reordered list for the selected one
   expect(api.listZonityAdministrators).toHaveBeenCalledTimes(1);
   await act(async () => Array.from(element.querySelectorAll("button")).find(button => button.textContent === "More Zonities")!.click());
   expect(api.listZonityAdministrators).toHaveBeenNthCalledWith(2, "", 25);
-  const picker = element.querySelector("select")!;
-  expect(Array.from(picker.options, option => option.label)).toEqual(["Choose a Zonity", "North Court", "South Court"]);
-  await act(async () => {
-    picker.value = "south";
-    picker.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  expect(Array.from(element.querySelectorAll('.zonity-choice-button'), button => button.textContent)).toEqual(["North Court", "South Court"]);
+  await chooseSouth();
   expect(api.listZonityAdvertisements).toHaveBeenCalledExactlyOnceWith("south", expect.any(AbortSignal));
   const moveDown = element.querySelector<HTMLButtonElement>('button[aria-label="Move down Water can delivery"]')!;
   await act(async () => moveDown.click());
@@ -77,14 +78,10 @@ it("lists every library ad even when no ads are placed and saves only the select
   api.listZonityAdvertisements.mockResolvedValue({ geo_zone_id: "south", version: 1, advertisements: [] });
   await render();
   await act(async () => Array.from(element.querySelectorAll("button")).find(button => button.textContent === "Zonity placements")!.click());
-  const picker = element.querySelector("select")!;
-  await act(async () => {
-    picker.value = "south";
-    picker.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  await chooseSouth();
   const switches = element.querySelectorAll<HTMLButtonElement>('[role="switch"]');
   expect(Array.from(switches, button => button.getAttribute("aria-checked"))).toEqual(["false", "false"]);
-  expect(element.querySelectorAll("select")).toHaveLength(1);
+  expect(element.querySelectorAll("select")).toHaveLength(0);
   await act(async () => switches[1].click());
   expect(element.querySelector('[aria-label="Bills in South Court"]')!.getAttribute("aria-checked")).toBe("true");
   expect(api.replaceZonityAdvertisements).not.toHaveBeenCalled();
@@ -100,11 +97,7 @@ it("can enable an unplaced ad when the saved list is full of enabled and disable
     advertisements: ads.map((ad, index) => ({ ...ad, sort_order: index, assigned: index !== 0 })) });
   await render();
   await act(async () => Array.from(element.querySelectorAll("button")).find(button => button.textContent === "Zonity placements")!.click());
-  const picker = element.querySelector("select")!;
-  await act(async () => {
-    picker.value = "south";
-    picker.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  await chooseSouth();
   const toggle = element.querySelector<HTMLButtonElement>('[aria-label="Bills in South Court"]')!;
   expect(toggle.disabled).toBe(false);
   await act(async () => toggle.click());

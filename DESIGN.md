@@ -108,6 +108,10 @@ saved availability visible alongside pending edits, and conflict recovery asks
 staff to keep eligible edits on the current version or discard the draft.
 Narrow operator navigation wraps so the active section stays visible.
 
+The top-level Zonities destination opens the Units editor and has a separate
+Administrators tab for Zonity administrator assignments. Both tabs keep the
+Zonities destination selected in the main navigation.
+
 The Providers screen uses the same page heading, compact rows and status badges.
 The network shows provider type, active status and linked Zonities from the
 provider summary. Zonity administrator search opens on demand. First-time

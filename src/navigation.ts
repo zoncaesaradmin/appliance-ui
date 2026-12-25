@@ -76,6 +76,7 @@ export const MODES: Mode[] = [
     icon: "admin",
     defaultPath: "/operator",
     features: [
+      { label: "Zonities", path: "/operator/zonities", description: "Manage unit directories and administrator assignments", icon: "manage" },
       { label: "Providers", path: "/operator/providers", description: "Review active provider profiles", icon: "admin" },
       { label: "Access requests", path: "/operator/providers/requests", description: "Review provider access requests", icon: "admin" },
       { label: "Catalog", path: "/operator/offerings", description: "Set product and service availability", icon: "manage" },

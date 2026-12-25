@@ -25,7 +25,8 @@ function OperatorShellContent(props: {
   const outreachAccess = canSendOutreach(props.session.permissions);
   const destinations: WorkspaceDestination[] = operatorPaths.filter(entry => entry.path !== "/operator/outreach" || outreachAccess);
   if (userAccess.canRead || userAccess.canCreate) destinations.push({ path: "/operator/users", label: "Team" });
-  const activePath = props.pathname.startsWith("/operator/users/") ? "/operator/users" : props.pathname;
+  const activePath = props.pathname.startsWith("/operator/zonities/") ? "/operator/zonities"
+    : props.pathname.startsWith("/operator/users/") ? "/operator/users" : props.pathname;
 
   return (
     <div className="operator-shell">

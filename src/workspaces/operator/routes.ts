@@ -1,5 +1,6 @@
 export const operatorRoutes = {
   "/operator": { page: "overview", label: "Overview" },
+  "/operator/zonities": { page: "zonities", label: "Zonities" },
   "/operator/providers": { page: "providers", label: "Providers" },
   "/operator/providers/requests": { page: "requests", label: "Access requests" },
   "/operator/offerings": { page: "offerings", label: "Catalog" },

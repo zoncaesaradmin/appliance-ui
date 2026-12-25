@@ -76,3 +76,15 @@ it("keeps the menu open when interacting inside and returns focus on Escape", as
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
   expect(document.activeElement).toBe(trigger);
 });
+
+it("keeps Zonities selected while navigating its settings", async () => {
+  await render("/operator/providers");
+  const zonities = element.querySelector<HTMLAnchorElement>('nav a[href="/operator/zonities"]')!;
+  expect(zonities.textContent).toBe("Zonities");
+  await act(async () => zonities.click());
+  expect(navigate).toHaveBeenCalledWith("/operator/zonities");
+  await render("/operator/zonities");
+  expect(zonities.getAttribute("aria-current")).toBe("page");
+  await render("/operator/zonities/administrators");
+  expect(zonities.getAttribute("aria-current")).toBe("location");
+});

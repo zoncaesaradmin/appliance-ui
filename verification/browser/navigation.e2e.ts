@@ -186,7 +186,7 @@ for (const viewport of [phone, desktop]) {
     const trigger = header.getByRole("button", { name: "Greenwood Service Network Coordinator account" });
     await current(nav, "Access requests");
     await checkPlacement(page, nav, false);
-    await expect(nav.getByRole("link")).toHaveCount(7);
+    await expect(nav.getByRole("link")).toHaveCount(8);
     const links = await nav.getByRole("link").all();
     for (const link of links) {
       await expect(link).toBeInViewport({ ratio: 1 });

@@ -29,15 +29,24 @@ export function WaterKhata({ provider, orderID, canRecord, opener, onClose }: {
         setSelection({ month: period, current });
       }} />}
     <ResourceState {...statement} label="customer khata"
-      empty={data?.accounts.length === 0 ? "No Water Can khata activity for this period." : undefined} />
+      empty={data?.accounts.length === 0 && !data.can_inventory?.length ? "No Water Can khata activity for this period." : undefined} />
     {data && <>
       <h3>{monthLabel.format(new Date(`${data.month}-01T00:00:00Z`))}</h3>
+      {data.accounts.map(account => <dl key={account.currency} className="water-khata-totals">
+        {([
+          ["Cans delivered", String(account.cans)],
+          ["Opening balance", money(account.opening_minor, account.currency)],
+          ["Monthly demand", money(account.charges_minor, account.currency)],
+          ["Payments recorded", money(account.payments_minor, account.currency)],
+          ["Balance due", money(account.balance_minor, account.currency)]
+        ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>)}
       {data.can_inventory?.map(inventory => <section key={inventory.provider_id} className="offering-menu-stack">
-        <h3>Can inventory</h3>
+        <h3>Can balance</h3>
         {inventory.tracked ? <dl className="water-khata-totals">
           <div><dt>Opening cans</dt><dd>{inventory.opening_cans}</dd></div>
           <div><dt>Delivered this month</dt><dd>{inventory.delivered_cans}</dd></div>
-          <div><dt>Empties returned</dt><dd>{inventory.returned_cans}</dd></div>
+          <div><dt>Empty cans returned</dt><dd>{inventory.returned_cans}</dd></div>
           <div><dt>Cans with customer</dt><dd>{inventory.cans_with_customer}</dd></div>
         </dl> : <p className="workspace-muted">Can inventory tracking has not started.</p>}
         {canRecord && data.month === data.current_month && (!inventory.tracked || inventory.cans_with_customer > 0) &&
@@ -47,20 +56,9 @@ export function WaterKhata({ provider, orderID, canRecord, opener, onClose }: {
               return statement.retry();
             }} />}
       </section>)}
-      {data.accounts.map(account => <section key={account.currency} className="offering-menu-stack">
-        <dl className="water-khata-totals">
-          {([
-            ["Cans delivered", String(account.cans)],
-            ["Opening balance", money(account.opening_minor, account.currency)],
-            ["Monthly total", money(account.charges_minor, account.currency)],
-            ["Payments recorded", money(account.payments_minor, account.currency)],
-            ["Balance due", money(account.balance_minor, account.currency)]
-          ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-        </dl>
-        {canRecord && data.month === data.current_month && account.balance_minor > 0 &&
-          <PaymentForm account={account} orderID={orderID} action={action}
-            disabled={Boolean(statement.error) || statement.refreshing} onRecorded={statement.retry} />}
-      </section>)}
+      {canRecord && data.month === data.current_month && data.accounts.filter(account => account.balance_minor > 0).map(account =>
+        <PaymentForm key={account.currency} account={account} orderID={orderID} action={action}
+          disabled={Boolean(statement.error) || statement.refreshing} onRecorded={statement.retry} />)}
     </>}
     <ActionFeedback {...action} resourceReportsRefresh temporarySuccess />
   </WorkspaceDialog>;

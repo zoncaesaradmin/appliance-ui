@@ -5,6 +5,7 @@ import { ActionFeedback, ResourceState } from "../../platform/components/AsyncFe
 import { NumberField } from "../../platform/components/NumberInput";
 import { WorkspaceDialog } from "../../platform/components/WorkspaceDialog";
 import { useAction, useResource } from "../../platform/useResource";
+import { requestJSON } from "../../platform/api/transport";
 import { commerceAPI, currencyScale, minorAmount, money } from "./api";
 
 const monthLabel = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
@@ -46,7 +47,7 @@ export function WaterKhata({ provider, orderID, canRecord, opener, onClose, init
               return statement.retry();
             }} />}
       </section>)}
-      {canRecord && data.month === data.current_month && data.accounts.filter(account => account.balance_minor > 0).map(account =>
+      {canRecord && data.month === data.current_month && data.accounts.filter(account => account.balance_minor > 0 || data.payments_enabled).map(account => data.payments_enabled && account.currency === "INR" ? <button key={account.currency} className="button button--primary" disabled={action.working} onClick={() => void action.run(() => requestJSON<{id:string}>("", "/api/provider/v1/offering/water-khata/payment-context", {method:"POST",credentials:"same-origin",body:{provider_id:provider,order_id:orderID}}), context => window.location.assign(`/provider/payments?${new URLSearchParams({provider_id:provider,context_id:context.id})}`), "")}>Record or confirm payment</button> :
         <PaymentForm key={account.currency} account={account} orderID={orderID} action={action}
           disabled={Boolean(statement.error) || statement.refreshing} onRecorded={() => {
             onChanged?.();

@@ -1,3 +1,4 @@
+import { CustomerPaymentPage } from "../workspaces/payments/Payments";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Card, LocationMap } from "../components";
 import { Icon } from "../components/Icon";
@@ -82,6 +83,7 @@ export function ApplicationWorkspacePage(props: {
   return props.layout ? props.layout(content, selection) : content;
 
   function renderPage() {
+    if (props.pathname === "/app/payments") return <CustomerPaymentPage id={new URLSearchParams(window.location.search).get("context_id") || ""} />;
     const offering = /^\/app\/offerings\/([a-z][a-z0-9-]*)$/.exec(props.pathname)?.[1];
     if (props.pathname === "/app/cart" || offering) {
       const app = offering ? installedMiniApp("customer", offering) : undefined;

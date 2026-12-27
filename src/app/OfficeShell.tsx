@@ -1,3 +1,4 @@
+import { ProviderPaymentsPage } from "../workspaces/payments/Payments";
 import { compareZonityNames } from "../platform/components/ZonityPicker";
 import { useState, type ReactNode } from "react";
 import { WorkspaceHeader } from "../platform/components/WorkspaceHeader";
@@ -60,6 +61,7 @@ function OfficePage() {
     }), () => { done(); return office.reconcile(); }, "Admin Team access approved.", () => office.retry());
   };
 
+  if (selected && new URLSearchParams(window.location.search).get("payments") === "1") return <ProviderPaymentsPage key={selected.id} zonity={selected.id} contextID={new URLSearchParams(window.location.search).get("context_id") || undefined} canManage={selected.role === "admin"} />;
   return <section className="workspace-page">
     <WorkspacePageHeading title="Zonity Admin Team" />
     <ResourceState {...office} label="Zonity Admin Team" />
@@ -73,6 +75,7 @@ function OfficePage() {
       {selected && <section className="workspace-section workspace-resource">
         <h2>{selected.name}</h2>
         <p>{selected.role === "admin" ? "Admin" : "Staff"}</p>
+        {data.apps.includes("bills") && <p><a className="workspace-inline-link" href={`/provider/office?${new URLSearchParams({zonity_id:selected.id,payments:"1"})}`}>Collections</a></p>}
         {workspaceApps("provider").filter(app => data.apps.includes(app.id)).map(app =>
           <p key={app.id}><a className="workspace-inline-link" href={`${app.path}?${new URLSearchParams({ zonity_id: selected.id })}`}>{app.title}</a></p>
         )}

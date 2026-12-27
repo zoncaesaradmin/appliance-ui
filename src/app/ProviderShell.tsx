@@ -35,6 +35,7 @@ export function ProviderShell(props: { pathname: string; choosingWorkType?: bool
             accountPath={providerAccountPath(props.pathname)}
             accountLinks={[
               { label: "Profile", path: "/provider/profile" },
+              ...(provider ? [{label:"Collections",path:"/provider/payments"}] : []),
               ...(canManage ? [
                 { label: "Products & services", path: "/provider/offerings" },
                 ...(provider?.provider_type !== "internal" ? [{ label: "Zonities we serve", path: "/provider/zonities" }] : []),

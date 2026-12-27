@@ -118,10 +118,14 @@ it("puts Settings and Zonities in the account dropdown", async () => {
   const trigger = element.querySelector<HTMLButtonElement>(".workspace-header__account")!;
   await act(async () => trigger.click());
   const choices = () => Array.from(element.querySelectorAll<HTMLElement>(".workspace-header__menu a, .workspace-header__menu button"));
-  expect(choices().map((item) => item.textContent)).toEqual(["Profile", "Products & services", "Zonities we serve", "Staff", "Settings", "Sign out"]);
+  expect(choices().map((item) => item.textContent)).toEqual(["Profile", "Collections", "Products & services", "Zonities we serve", "Staff", "Settings", "Sign out"]);
   expect(element.querySelector('nav a[href="/provider/zonities"]')).toBeNull();
   await act(async () => element.querySelector("main")!.dispatchEvent(new Event("pointerdown", { bubbles: true })));
   expect(choices()).toEqual([]);
+  await act(async () => trigger.click());
+  await act(async () => choices().find((item) => item.textContent === "Collections")!.click());
+  expect(navigate).toHaveBeenCalledWith("/provider/payments");
+
   await act(async () => trigger.click());
   await act(async () => choices().find((item) => item.textContent === "Settings")!.click());
   expect(navigate).toHaveBeenCalledWith("/provider/settings");

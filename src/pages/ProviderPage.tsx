@@ -1,3 +1,4 @@
+import { ProviderPaymentsPage } from "../workspaces/payments/Payments";
 import React, { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { navigate } from "../lib/navigate";
 import { useProviderContext } from "../workspaces/provider/ProviderContext";
@@ -30,6 +31,7 @@ function ProviderRouteContent({ settingsEdits, setSettingsEdits, ...props }: Pro
 }): React.JSX.Element {
   const { provider, role } = useProviderContext();
   const internal = provider?.provider_type === "internal";
+  if (props.pathname === "/provider/payments" && provider) return <ProviderPaymentsPage key={provider.id} provider={provider.id} contextID={new URLSearchParams(window.location.search).get("context_id") || undefined} canManage={role === "provider-admin"} />;
   const menu = providerMenuRoute(props.pathname);
   if (menu) {
     const zonities = menu[2] === "zonities";

@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ToggleSwitch } from "./ToggleSwitch";
+import { NumberInput } from "./NumberInput";
 import "./settings-form.css";
 
 type Scalar = string | number | boolean;
@@ -189,8 +190,10 @@ function SettingsControl({ field, id, label, value, onChange, required, error }:
       onChange={() => onChange(value !== true)} /></div>;
   }
   const numeric = field.type === "number" || field.type === "integer";
-  return <input {...attributes} className="workspace-input" type={numeric ? "number" : "text"} required={required}
+  if (numeric) return <NumberInput {...attributes} label={label} required={required}
     value={value === undefined ? "" : String(value)} onChange={event => onChange(event.target.value)}
-    min={field.minimum} max={field.maximum} step={numeric ? field.type === "integer" ? 1 : "any" : undefined}
+    min={field.minimum} max={field.maximum} step={field.type === "integer" ? 1 : "any"} />;
+  return <input {...attributes} className="workspace-input" type="text" required={required}
+    value={value === undefined ? "" : String(value)} onChange={event => onChange(event.target.value)}
     minLength={field.minLength} maxLength={field.maxLength} />;
 }

@@ -39,7 +39,7 @@ export function WaterScheduleEditor({ provider, timeZone, zonity, opener, onClos
   }
   return <WorkspaceDialog title="Weekly delivery schedule" subtitle={zonity.name}
     description={<>
-      Orders close 1 hour before each window.
+      Orders close 1 hour before each time slot window.
       {scheduleTimeZone && !sameTimeZone(scheduleTimeZone, timeZone) && <><br />This schedule uses {scheduleTimeZone.replaceAll("_", " ")}.</>}
     </>}
     opener={opener} busy={action.working} onDismiss={onClose}

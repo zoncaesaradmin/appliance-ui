@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { randomUUID } from "../../lib/randomUUID";
 import type { components } from "../../openapi-types";
 import { ActionFeedback, ResourceState } from "../../platform/components/AsyncFeedback";
+import { NumberField } from "../../platform/components/NumberInput";
 import { WorkspaceDialog } from "../../platform/components/WorkspaceDialog";
 import { useAction, useResource } from "../../platform/useResource";
 import { commerceAPI, currencyScale, minorAmount, money } from "./api";
@@ -9,11 +10,12 @@ import { commerceAPI, currencyScale, minorAmount, money } from "./api";
 const monthLabel = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
 const monthName = new Intl.DateTimeFormat(undefined, { month: "short", timeZone: "UTC" });
 
-export function WaterKhata({ provider, orderID, canRecord, opener, onClose }: {
+export function WaterKhata({ provider, orderID, canRecord, opener, onClose, initialMonth = "", onChanged }: {
   provider: string; orderID: string; canRecord: boolean; opener: HTMLElement; onClose: () => void;
+  initialMonth?: string; onChanged?: () => void;
 }) {
   const [selection, setSelection] = useState<{ month: string; current: string }>();
-  const month = selection && selection.month !== selection.current ? selection.month : "";
+  const month = selection ? selection.month !== selection.current ? selection.month : "" : initialMonth;
   const action = useAction();
   const statement = useResource(signal => commerceAPI.waterKhata(provider, orderID, month, signal),
     { key: ["provider", "water-khata", provider, orderID, month], staleTime: 0 });
@@ -32,36 +34,48 @@ export function WaterKhata({ provider, orderID, canRecord, opener, onClose }: {
       empty={data?.accounts.length === 0 && !data.can_inventory?.length ? "No Water Can khata activity for this period." : undefined} />
     {data && <>
       <h3>{monthLabel.format(new Date(`${data.month}-01T00:00:00Z`))}</h3>
-      {data.accounts.map(account => <dl key={account.currency} className="water-khata-totals">
-        {([
-          ["Cans delivered", String(account.cans)],
-          ["Opening balance", money(account.opening_minor, account.currency)],
-          ["Monthly demand", money(account.charges_minor, account.currency)],
-          ["Payments recorded", money(account.payments_minor, account.currency)],
-          ["Balance due", money(account.balance_minor, account.currency)]
-        ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-      </dl>)}
+      {data.accounts.map(account => <KhataAmountTotals key={account.currency} account={account} />)}
       {data.can_inventory?.map(inventory => <section key={inventory.provider_id} className="offering-menu-stack">
         <h3>Can balance</h3>
-        {inventory.tracked ? <dl className="water-khata-totals">
-          <div><dt>Opening cans</dt><dd>{inventory.opening_cans}</dd></div>
-          <div><dt>Delivered this month</dt><dd>{inventory.delivered_cans}</dd></div>
-          <div><dt>Empty cans returned</dt><dd>{inventory.returned_cans}</dd></div>
-          <div><dt>Cans with customer</dt><dd>{inventory.cans_with_customer}</dd></div>
-        </dl> : <p className="workspace-muted">Can inventory tracking has not started.</p>}
+        <KhataCanTotals inventory={inventory} />
         {canRecord && data.month === data.current_month && (!inventory.tracked || inventory.cans_with_customer > 0) &&
           <CanReturnForm inventory={inventory} orderID={orderID} action={action}
             disabled={Boolean(statement.error) || statement.refreshing} onRecorded={async () => {
               await statement.invalidate([["provider", "orders", provider]], false, false);
+              onChanged?.();
               return statement.retry();
             }} />}
       </section>)}
       {canRecord && data.month === data.current_month && data.accounts.filter(account => account.balance_minor > 0).map(account =>
         <PaymentForm key={account.currency} account={account} orderID={orderID} action={action}
-          disabled={Boolean(statement.error) || statement.refreshing} onRecorded={statement.retry} />)}
+          disabled={Boolean(statement.error) || statement.refreshing} onRecorded={() => {
+            onChanged?.();
+            return statement.retry();
+          }} />)}
     </>}
     <ActionFeedback {...action} resourceReportsRefresh temporarySuccess />
   </WorkspaceDialog>;
+}
+
+export function KhataAmountTotals({ account }: { account: components["schemas"]["WaterKhataTotals"] }) {
+  return <dl className="water-khata-totals">
+    {([
+      ["Cans delivered", String(account.cans)],
+      ["Opening balance", money(account.opening_minor, account.currency)],
+      ["Monthly demand", money(account.charges_minor, account.currency)],
+      ["Payments recorded", money(account.payments_minor, account.currency)],
+      ["Balance due", money(account.balance_minor, account.currency)]
+    ] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+  </dl>;
+}
+
+export function KhataCanTotals({ inventory, combined = false }: { inventory: components["schemas"]["WaterKhataCanTotals"]; combined?: boolean }) {
+  return inventory.tracked ? <dl className="water-khata-totals">
+    <div><dt>Opening cans</dt><dd>{inventory.opening_cans}</dd></div>
+    <div><dt>Delivered this month</dt><dd>{inventory.delivered_cans}</dd></div>
+    <div><dt>Empty cans returned</dt><dd>{inventory.returned_cans}</dd></div>
+    <div><dt>{combined ? "Cans with customers" : "Cans with customer"}</dt><dd>{inventory.cans_with_customer}</dd></div>
+  </dl> : <p className="workspace-muted">Can inventory tracking has not started.</p>;
 }
 
 function CanReturnForm({ inventory, orderID, action, disabled, onRecorded }: {
@@ -93,19 +107,15 @@ function CanReturnForm({ inventory, orderID, action, disabled, onRecorded }: {
     }, "Empty cans returned.", onRecorded);
   }
   return <form className="offering-menu-stack" onSubmit={submit}>
-    {!inventory.tracked && <label className="workspace-field">Cans already with customer (opening count)
-      <input className="workspace-input" type="number" name="opening" min="0" max="50000" step="1" defaultValue="0"
-        required disabled={disabled || action.working} />
-    </label>}
-    <label className="workspace-field">Empty cans returned
-      <input className="workspace-input" type="number" name="returned" min="1" max={inventory.tracked ? Math.min(50000, inventory.cans_with_customer) : 50000}
-        step="1" required disabled={disabled || action.working} />
-    </label>
+    {!inventory.tracked && <NumberField label="Cans already with customer (opening count)"
+      name="opening" min="0" max="50000" step="1" defaultValue="0" required disabled={disabled || action.working} />}
+    <NumberField label="Empty cans returned" name="returned" min="1" max={inventory.tracked ? Math.min(50000, inventory.cans_with_customer) : 50000}
+      step="1" required disabled={disabled || action.working} />
     <div><button className="button button--primary" type="submit" disabled={disabled || action.working}>Record return</button></div>
   </form>;
 }
 
-function PeriodPicker({ month, current, disabled, onSelect }: {
+export function PeriodPicker({ month, current, disabled, onSelect }: {
   month: string; current: string; disabled: boolean; onSelect: (month: string) => void;
 }) {
   const currentYear = current.slice(0, 4);
@@ -146,10 +156,7 @@ function PeriodPicker({ month, current, disabled, onSelect }: {
         })}
       </select>
     </label>
-    <label className="workspace-field">Year
-      <input ref={yearInput} className="workspace-input" type="number" defaultValue={Number(year)}
-        min="1" max={currentYear} required disabled={disabled} />
-    </label>
+    <NumberField label="Year" ref={yearInput} defaultValue={Number(year)} min="1" max={currentYear} required disabled={disabled} />
   </form>;
 }
 
@@ -183,10 +190,8 @@ function PaymentForm({ account, orderID, action, disabled, onRecorded }: {
     }, "Payment recorded.");
   }
   return <form className="offering-menu-stack" noValidate onSubmit={submit}>
-    <label className="workspace-field">Payment amount ({account.currency})
-      <input className="workspace-input" type="number" name="amount" step="1" min="0" max={account.balance_minor / scale}
-        required disabled={disabled || action.working} />
-    </label>
+    <NumberField label={`Payment amount (${account.currency})`} name="amount" step="1" min="0" max={account.balance_minor / scale}
+      required disabled={disabled || action.working} />
     <label className="workspace-field">Payment reference (optional)
       <input className="workspace-input" name="reference" maxLength={120} disabled={disabled || action.working} />
     </label>

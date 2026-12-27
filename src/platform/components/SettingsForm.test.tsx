@@ -9,6 +9,7 @@ it("renders typed controls and submits the edited section", async () => {
       active: { type: "boolean", default: false, title: "Active" },
       label: { type: "string", maxLength: 12, title: "Label" },
       count: { type: "integer", minimum: 1, default: 2, title: "Count" },
+      threshold: { type: "number", minimum: 0, maximum: 3.5, default: 2.5, title: "Threshold" },
       delivery: { type: "string", enum: ["pickup", "delivery"], title: "Fulfillment" }
     } }
   } };
@@ -27,6 +28,7 @@ it("renders typed controls and submits the edited section", async () => {
     const toggle = container.querySelector<HTMLButtonElement>('[role="switch"]')!;
     const label = container.querySelector<HTMLInputElement>('input[type="text"]')!;
     const count = container.querySelector<HTMLInputElement>('input[type="number"]')!;
+    const threshold = container.querySelector<HTMLInputElement>('input[step="any"]')!;
     const fulfillment = container.querySelector<HTMLSelectElement>("select")!;
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(label.maxLength).toBe(12);
@@ -37,14 +39,17 @@ it("renders typed controls and submits the edited section", async () => {
       toggle.click();
       updateInput.call(label, "New");
       label.dispatchEvent(new Event("input", { bubbles: true }));
-      updateInput.call(count, "3");
-      count.dispatchEvent(new Event("input", { bubbles: true }));
+      container.querySelector<HTMLButtonElement>('[aria-label="Increase Count"]')!.click();
+      container.querySelector<HTMLButtonElement>('[aria-label="Increase Threshold"]')!.click();
+      container.querySelector<HTMLButtonElement>('[aria-label="Increase Threshold"]')!.click();
       fulfillment.value = "1";
       fulfillment.dispatchEvent(new Event("change", { bubbles: true }));
     });
+    expect(count.value).toBe("3");
+    expect(threshold.value).toBe("3.5");
     await act(async () => container.querySelector("form")!.requestSubmit());
     expect(onSave).toHaveBeenCalledWith({
-      preferences: { active: true, label: "New", count: 3, delivery: "delivery" }
+      preferences: { active: true, label: "New", count: 3, threshold: 3.5, delivery: "delivery" }
     });
   } finally {
     await act(async () => root.unmount());

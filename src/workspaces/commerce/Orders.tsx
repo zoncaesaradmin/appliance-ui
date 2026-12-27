@@ -2,6 +2,7 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../platform/api/transport";
 import { ActionFeedback, FeedbackMessage, ResourceState } from "../../platform/components/AsyncFeedback";
+import { NumberField } from "../../platform/components/NumberInput";
 import { StatusBadge } from "../../platform/components/StatusBadge";
 import { WorkspacePageHeading } from "../../platform/components/WorkspacePageHeading";
 import { WorkspaceDialog } from "../../platform/components/WorkspaceDialog";
@@ -16,6 +17,7 @@ import { WaterDeliveryDayView } from "./WaterDeliverySchedule";
 import { deliveryDateTime } from "./waterDeliveryTime";
 import { currentDateIn } from "../../platform/timeZone";
 import { WaterKhata } from "./WaterKhata";
+import { WaterKhataOverview } from "./WaterKhataOverview";
 import { WaterOrderAdjustment } from "./WaterPricing";
 import "./commerce.css";
 
@@ -30,7 +32,7 @@ export function ProviderWork({ provider, timeZone, canFulfill, canManage }: {
   const { catalog } = useProviderOfferings(provider);
   const query = new URLSearchParams(window.location.search);
   const requested = query.get("status");
-  const [view, setView] = useState<"orders" | "schedule">("orders");
+  const [view, setView] = useState<"orders" | "schedule" | "khata">("orders");
   const [date, setDate] = useState(() => currentDateIn(timeZone));
   const [filters, setFilters] = useState<WorkFilters>({
     offering: query.get("offering") ?? "",
@@ -41,7 +43,7 @@ export function ProviderWork({ provider, timeZone, canFulfill, canManage }: {
   const load = useCallback((cursor: string, signal?: AbortSignal, selectedStatus = status) =>
     commerceAPI.work(provider, { offering, status: selectedStatus, run }, cursor, signal), [provider, offering, status, run]);
   const resource = useResource<(OrderPage & { openFilterUnavailable?: true }) | null>(async signal => {
-    if (view === "schedule") return null;
+    if (view !== "orders") return null;
     try { return await load("", signal); }
     catch (error) {
       if (error instanceof ApiError) {
@@ -61,10 +63,11 @@ export function ProviderWork({ provider, timeZone, canFulfill, canManage }: {
   const water = catalog.data?.some(item => item.slug === "water-can" && (item.enabled || item.participation)) ||
     resource.data?.orders.some(order => order.offering_slug === "water-can");
   return <>
-    {(water || view === "schedule") && <div className="workspace-page">
-      <div className="workspace-actions" role="group" aria-label="Activity view">
+    {(water || view !== "orders") && <div className="workspace-page">
+      <div className="workspace-actions water-activity-views" role="group" aria-label="Activity view">
         <button type="button" className="button button--secondary" aria-pressed={view === "orders"} onClick={() => setView("orders")}>Orders</button>
         <button type="button" className="button button--secondary" aria-pressed={view === "schedule"} onClick={() => setView("schedule")}>Delivery schedule</button>
+        <button type="button" className="button button--secondary" aria-pressed={view === "khata"} onClick={() => setView("khata")}>Khata</button>
       </div>
       {view === "schedule" && <WaterDeliveryDayView provider={provider} timeZone={timeZone} date={date} setDate={setDate} canManage={canManage}
         onOrders={item => {
@@ -72,6 +75,7 @@ export function ProviderWork({ provider, timeZone, canFulfill, canManage }: {
           setView("orders");
         }} />}
     </div>}
+    {view === "khata" && <WaterKhataOverview key={provider} provider={provider} canRecord={canManage} />}
     {view === "orders" && <OrderListContent key={JSON.stringify(filters)} provider={provider} timeZone={timeZone} canFulfill={canFulfill} canManage={canManage}
       filters={{ offering, status: effectiveStatus, run }} offerings={offerings}
       onFilter={next => setFilters({ ...next, run: next.offering === "water-can" ? next.run : undefined })}
@@ -320,11 +324,10 @@ function WaterDeliveryForm({ order, saving, onCancel, onConfirm }: {
 }) {
   const [problem, setProblem] = useState("");
   const [edits, setEdits] = useState<Record<number, string>>({});
-  const [returned, setReturned] = useState("");
+  const [returnedOverride, setReturnedOverride] = useState<string>();
   const [opening, setOpening] = useState("0");
   const tracking = order.can_balance?.tracked ?? false;
   const previouslyHeld = tracking ? order.can_balance!.cans_with_customer : Number(opening);
-  const returnedCount = returned === "" ? NaN : Number(returned);
   const fields = order.lines.map(line => ({
     line, value: edits[line.line_number] ?? String(line.quantity)
   }));
@@ -333,6 +336,8 @@ function WaterDeliveryForm({ order, saving, onCancel, onConfirm }: {
   }));
   const complete = counts.every(({ quantity }) => Number.isInteger(quantity) && quantity >= 0 && quantity <= maxWaterDeliveryQuantity);
   const delivered = counts.reduce((total, line) => total + line.quantity, 0);
+  const returned = returnedOverride ?? (complete ? String(delivered) : "");
+  const returnedCount = returned === "" ? NaN : Number(returned);
   const canBalanceValid = Number.isSafeInteger(previouslyHeld) && previouslyHeld >= 0 && (tracking || opening !== "" && previouslyHeld <= 50000) &&
     Number.isSafeInteger(returnedCount) && returnedCount >= 0 && returnedCount <= 50000 && returnedCount <= previouslyHeld + delivered;
   const amount = counts.reduce((total, line, index) => total + line.quantity * order.lines[index].unit_price_minor, 0);
@@ -347,26 +352,18 @@ function WaterDeliveryForm({ order, saving, onCancel, onConfirm }: {
     onConfirm({ delivered_lines: counts, empty_cans_returned: returnedCount, ...(tracking ? {} : { opening_cans: previouslyHeld }) });
   }}>
     <p>Adjust the quantities if needed. Enter 0 for any undelivered item.</p>
-    {fields.map(({ line, value }) => <label className="workspace-field" key={line.line_number}>
-      {line.offering_name} ({line.quantity} ordered)
-      <input className="workspace-input" name={String(line.line_number)} type="number" min="0" max={maxWaterDeliveryQuantity} step="1"
+    {fields.map(({ line, value }) => <NumberField key={line.line_number} label={`${line.offering_name} (${line.quantity} ordered)`}
+      name={String(line.line_number)} min="0" max={maxWaterDeliveryQuantity} step="1"
         required disabled={saving} value={value} onChange={event => {
           const entered = event.currentTarget.value;
           setEdits(current => ({ ...current, [line.line_number]: entered }));
           setProblem("");
-        }} />
-    </label>)}
-    {tracking ? <p className="workspace-muted">Cans already with customer: {previouslyHeld}</p> : <label className="workspace-field">
-      Cans already with customer (opening count)
-      <input className="workspace-input" type="number" min="0" max="50000" step="1" required disabled={saving}
-        value={opening} onChange={event => setOpening(event.target.value)} />
-      <small className="workspace-muted">Set this once when you start tracking.</small>
-    </label>}
-    <label className="workspace-field">Empty cans returned
-      <input className="workspace-input" type="number" min="0" max={Math.min(50000, (Number.isFinite(previouslyHeld) ? previouslyHeld : 0) + (complete ? delivered : 0))} step="1"
-        required disabled={saving} value={returned} onChange={event => setReturned(event.target.value)} />
-    </label>
-    {complete && <button className="button button--secondary" type="button" disabled={saving} onClick={() => setReturned(String(delivered))}>Same as delivered</button>}
+        }} />)}
+    {tracking ? <p className="workspace-muted">Cans already with customer: {previouslyHeld}</p> : <NumberField
+      label="Cans already with customer (opening count)" min="0" max="50000" step="1" required disabled={saving}
+      value={opening} onChange={event => setOpening(event.target.value)} hint="Set this once when you start tracking." />}
+    <NumberField label="Empty cans returned" min="0" max={Math.min(50000, (Number.isFinite(previouslyHeld) ? previouslyHeld : 0) + (complete ? delivered : 0))} step="1"
+      required disabled={saving} value={returned} onChange={event => setReturnedOverride(event.target.value)} />
     {complete && canBalanceValid && <p><strong>Cans with customer after delivery: {previouslyHeld + delivered - returnedCount}</strong></p>}
     {complete && Number.isSafeInteger(amount) && <output>Final charge <strong>{money(amount, order.currency)}</strong></output>}
     {problem && <p role="alert">{problem}</p>}

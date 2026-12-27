@@ -590,7 +590,10 @@ it("edits each offering's items in one form with independent variant prices and 
   const cards = [...element.querySelectorAll(".provider-menu-sections > li.workspace-resource")];
   expect(cards.map(card => card.querySelector("header h2")?.textContent)).toEqual(["Water can", "Laundry"]);
   expect(cards.map(card => [...card.querySelectorAll("header button")].map(button => button.textContent)))
-    .toEqual([["Customer pricing", "Add item"], ["Add item"]]);
+    .toEqual([["Add item"], ["Add item"]]);
+  expect([...cards[0].querySelectorAll('[aria-label="Pricing overrides"] button')].map(button => button.textContent))
+    .toEqual(["Zonity prices", "Customer pricing"]);
+  expect(cards[1].querySelector('[aria-label="Pricing overrides"]')).toBeNull();
   expect(cards.map(card => card.querySelector(".provider-menu-count")?.textContent)).toEqual(["1 item", "0 items"]);
   expect(cards[1].querySelector(".provider-menu-items")).toBeNull();
   expect(element.textContent).not.toContain("Your menu is empty");

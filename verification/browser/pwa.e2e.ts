@@ -680,10 +680,12 @@ test("provider Menus manages Water Can Zonity and customer prices", async ({ pag
     slug: "water-can", name: "Water Can service", provider_type: "external", menu_enabled: true, enabled: true, runnable: false,
     authorized_actions: [], version: 1, participation: { status: "approved", enabled: true }
   }] } }));
-  await page.route("**/api/provider/v1/offering/menu-items?**", route => route.fulfill({ json: { items: [{
+  const refill = {
     id: "refill", product_id: "refill", name: "Water refill", variant: "20 L", provider_id: "laundry-shop",
     offering_slug: "water-can", price_minor: 3500, currency: "INR", published: true, version: 1
-  }] } }));
+  };
+  let menuItems = [refill, { ...refill, id: "refill-small", variant: "10 L", price_minor: 2000 }];
+  await page.route("**/api/provider/v1/offering/menu-items?**", route => route.fulfill({ json: { items: menuItems } }));
   let failMoreZonities = true;
   await page.route("**/api/provider/v1/offering/menu-zonities?**", route => {
     const query = new URL(route.request().url()).searchParams;
@@ -769,16 +771,20 @@ test("provider Menus manages Water Can Zonity and customer prices", async ({ pag
 
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto("/provider/menus");
-  await page.getByRole("button", { name: /Water refill/ }).first().click();
-  const trigger = page.getByRole("button", { name: "Zonity price for Water refill · 20 L" });
-  await trigger.click();
+  const overrides = page.getByRole("group", { name: "Pricing overrides" });
+  const trigger = overrides.getByRole("button", { name: "Zonity prices", exact: true });
+  const pricingTrigger = overrides.getByRole("button", { name: "Customer pricing", exact: true });
+  await expect(pricingTrigger).toBeVisible();
   const dialog = page.getByRole("dialog", { name: "Zonity prices", exact: true });
-  const title = dialog.getByRole("heading", { name: "Zonity prices", exact: true });
-  const subtitle = dialog.getByText("Water refill · 20 L", { exact: true });
-  await expect(dialog).toHaveAccessibleDescription("Water refill · 20 L");
-  await expect(subtitle).toHaveCSS("font-size", "16px");
-  await expect(subtitle).toHaveCSS("font-weight", "400");
-  expect((await subtitle.boundingBox())!.y).toBeGreaterThan((await title.boundingBox())!.y);
+  const itemPicker = dialog.getByRole("combobox", { name: "Menu item", exact: true });
+  async function openZonityPrices() {
+    await trigger.click();
+    await expect(itemPicker).toHaveValue("");
+    await expect(itemPicker.getByRole("option")).toHaveText(["Choose a menu item", "Water refill · 20 L", "Water refill · 10 L"]);
+    await expect(dialog.getByRole("table", { name: "Saved Zonity prices" })).toHaveCount(0);
+    await itemPicker.selectOption("refill");
+  }
+  await openZonityPrices();
   const table = dialog.getByRole("table", { name: "Saved Zonity prices" });
   const edit = table.getByRole("button", { name: `Manage price for ${locality}` });
   const price = dialog.getByRole("spinbutton", { name: "Price per can (INR)" });
@@ -805,7 +811,7 @@ test("provider Menus manages Water Can Zonity and customer prices", async ({ pag
   expect(current).toBe(4000);
 
   await page.setViewportSize(wide);
-  await trigger.click();
+  await openZonityPrices();
   await expect(table.getByRole("cell")).toHaveText("₹40.00");
   await accessibility(page);
   await capture(page, "provider-1440-water-zonity-price");
@@ -813,7 +819,7 @@ test("provider Menus manages Water Can Zonity and customer prices", async ({ pag
   await dialog.getByRole("button", { name: "Use base price" }).click();
   await expect(dialog).toHaveCount(0);
   expect(current).toBeNull();
-  await trigger.click();
+  await openZonityPrices();
   await expect(dialog.getByText("No Zonity price overrides yet.")).toBeVisible();
   await dialog.getByRole("button", { name: "Add Zonity price", exact: true }).click();
   await expect(dialog.getByRole("searchbox")).toHaveCount(0);
@@ -847,13 +853,12 @@ test("provider Menus manages Water Can Zonity and customer prices", async ({ pag
   await saveZonityRate.click();
   await expect(dialog).toHaveCount(0);
   expect(current).toBe(4100);
-  await trigger.click();
+  await openZonityPrices();
   await expect(table.getByRole("cell")).toHaveText("₹41.00");
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await page.setViewportSize({ width: 320, height: 720 });
 
-  const pricingTrigger = page.getByRole("button", { name: "Customer pricing", exact: true });
   const waterMenu = page.getByRole("listitem").filter({ has: pricingTrigger });
   await pricingTrigger.click();
   const customerPricing = page.getByRole("dialog", { name: "Customer pricing" });
@@ -870,9 +875,9 @@ test("provider Menus manages Water Can Zonity and customer prices", async ({ pag
   await capture(page, "provider-320-water-customer-picker");
   await customer.selectOption("later-order");
   await expect(amount).toHaveValue("5.02");
-  await amount.press("ArrowUp");
+  await customerPricing.getByRole("button", { name: "Increase Adjustment per can (INR)" }).click();
   await expect(amount).toHaveValue("6.02");
-  await amount.press("ArrowDown");
+  await customerPricing.getByRole("button", { name: "Decrease Adjustment per can (INR)" }).click();
   await expect(amount).toHaveValue("5.02");
   await customer.selectOption("older-order");
   await expect(amount).toHaveValue("5.02");
@@ -906,6 +911,23 @@ test("provider Menus manages Water Can Zonity and customer prices", async ({ pag
   await expect(customerPricing).toHaveCount(0);
   await expect(menuStatus).toHaveCount(0);
   expect(adjustmentWrites).toEqual([-425, null]);
+  menuItems = [refill];
+  await page.reload();
+  await trigger.click();
+  await expect(itemPicker).toHaveCount(0);
+  const title = dialog.getByRole("heading", { name: "Zonity prices", exact: true });
+  const subtitle = dialog.locator(".workspace-dialog__subtitle");
+  await expect(subtitle).toHaveText("Water refill · 20 L");
+  await expect(dialog).toHaveAccessibleDescription("Water refill · 20 L");
+  await expect(subtitle).toHaveCSS("font-size", "16px");
+  await expect(subtitle).toHaveCSS("font-weight", "400");
+  expect((await subtitle.boundingBox())!.y).toBeGreaterThan((await title.boundingBox())!.y);
+  await expect(table.getByRole("cell")).toHaveText("₹41.00");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  menuItems = [];
+  await page.reload();
+  await expect(trigger).toBeDisabled();
+  await expect(pricingTrigger).toBeEnabled();
 });
 
 test("provider adjusts the first submitted Water Can order before accepting", async ({ page, arrange }) => {
@@ -1002,8 +1024,17 @@ test("provider can confirm ordered Water Can quantities without editing", async 
   await expect(page.getByRole("spinbutton", { name: "Refill 10 L (2 ordered)" })).toHaveValue("2");
   await expect(page.getByRole("spinbutton", { name: "Refill 25 L (1 ordered)" })).toHaveValue("1");
   await expect(page.getByText(/Final charge.*110\.00/)).toBeVisible();
-  await page.getByRole("spinbutton", { name: "Empty cans returned" }).fill("1");
-  await expect(page.getByText("Cans with customer after delivery: 2")).toBeVisible();
+  const returns = page.getByRole("spinbutton", { name: "Empty cans returned" });
+  await expect(returns).toHaveValue("3");
+  const increase = page.getByRole("button", { name: "Increase Refill 10 L (2 ordered)" });
+  const decrease = page.getByRole("button", { name: "Decrease Refill 10 L (2 ordered)" });
+  await expect(increase).toHaveCSS("min-block-size", "44px");
+  await increase.click();
+  await expect(returns).toHaveValue("4");
+  await decrease.click();
+  await expect(returns).toHaveValue("3");
+  await expect(page.getByRole("button", { name: "Same as delivered" })).toHaveCount(0);
+  await expect(page.getByText("Cans with customer after delivery: 0")).toBeVisible();
   for (const viewport of [narrow, wide]) {
     await page.setViewportSize(viewport);
     await confirm.scrollIntoViewIfNeeded();
@@ -1016,8 +1047,99 @@ test("provider can confirm ordered Water Can quantities without editing", async 
   await expect(confirm).toHaveCount(0);
   expect(submissions).toEqual([{
     provider_id: order.provider_id, order_id: order.id, status: "accepted", next_status: "fulfilled",
-    delivered_lines: [{ line_number: 1, quantity: 2 }, { line_number: 2, quantity: 1 }], empty_cans_returned: 1, opening_cans: 0
+    delivered_lines: [{ line_number: 1, quantity: 2 }, { line_number: 2, quantity: 1 }], empty_cans_returned: 3, opening_cans: 0
   }]);
+});
+
+test("provider can review monthly Water Can khata with all orders completed", async ({ page, arrange }) => {
+  await arrange();
+  await page.route("**/api/provider/v1/offering/operator-offerings?**", route => route.fulfill({ json: { offerings: [{
+    slug: "water-can", name: "Water Can service", provider_type: "external", menu_enabled: true, enabled: true, runnable: false,
+    authorized_actions: [], version: 1, participation: { status: "approved", enabled: true }
+  }] } }));
+  await page.route(url => url.pathname === "/api/provider/v1/offering/work", route => route.fulfill({ json: { orders: [] } }));
+  let paid = 0;
+  const current = "2026-08";
+  const totals = (charges: number, cans: number, payments = 0) => ({
+    currency: "INR", cans, opening_minor: 0, charges_minor: charges, payments_minor: payments, balance_minor: charges - payments
+  });
+  const inventory = (delivered: number, returned: number) => ({
+    tracked: true, opening_cans: 0, delivered_cans: delivered, returned_cans: returned, cans_with_customer: delivered - returned
+  });
+  await page.route(url => url.pathname === "/api/provider/v1/offering/water-khata/overview", route => {
+    const query = new URL(route.request().url()).searchParams;
+    expect(query.get("provider_id")).toBe("laundry-shop");
+    const month = query.get("month") || current;
+    const customers = [{
+      order_id: "first-order", order_reference: "first-receipt", fulfillment_details: "Flat 101, Cedar Grove",
+      accounts: [{ order_id: "first-order", ...totals(10500, 3, paid) }], can_inventory: inventory(3, 1)
+    }, {
+      order_id: "second-order", order_reference: "second-receipt", fulfillment_details: "Flat 202, Cedar Grove",
+      accounts: [{ order_id: "second-order", ...totals(4000, 2) }], can_inventory: inventory(2, 2)
+    }];
+    const matching = customers.filter(customer => customer.fulfillment_details.toLowerCase().includes((query.get("q") || "").toLowerCase()));
+    return route.fulfill({ json: { month, current_month: current, customer_count: 2, matching_customers: matching.length,
+      totals: [totals(14500, 5, paid)], can_inventory: inventory(5, 3), customers: matching,
+      items: [{ item_id: "large", name: "Refill 20 L", currency: "INR", cans: 3, charges_minor: 10500 },
+        { item_id: "small", name: "Refill 10 L", currency: "INR", cans: 2, charges_minor: 4000 }]
+    } });
+  });
+  await page.route(url => url.pathname === "/api/provider/v1/offering/water-khata", route => {
+    if (route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toEqual({ provider_id: "laundry-shop", order_id: "first-order", amount_minor: 5000, reference: "" });
+      paid = 5000;
+      return route.fulfill({ status: 204 });
+    }
+    const query = new URL(route.request().url()).searchParams;
+    expect(query.get("order_id")).toBe("first-order");
+    return route.fulfill({ json: { month: query.get("month") || current, current_month: current,
+      accounts: [{ provider_id: "laundry-shop", provider_name: business, ...totals(10500, 3, paid) }],
+      can_inventory: [{ provider_id: "laundry-shop", provider_name: business, ...inventory(3, 1) }]
+    } });
+  });
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/provider/work");
+  await page.getByRole("button", { name: "Khata", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Water Can khata" })).toBeVisible();
+  const summary = page.getByRole("region", { name: "Monthly totals" });
+  await expect(summary.getByText("2 customers")).toBeVisible();
+  await expect(summary.getByText("₹145.00", { exact: true }).first()).toBeVisible();
+  await expect(summary.locator("dl div").filter({ hasText: "Cans with customers" }).locator("dd")).toHaveText("2");
+  const items = page.getByRole("table", { name: "Delivered item totals" });
+  await expect(items.getByRole("row").filter({ hasText: "Refill 20 L" })).toContainText("3");
+  await expect(items.getByRole("row").filter({ hasText: "Refill 10 L" })).toContainText("₹40.00");
+  const open = page.getByRole("button", { name: "Customer khata for Flat 101, Cedar Grove" });
+  await expect(open).toBeVisible();
+  await expect(page.getByRole("button", { name: "Customer khata for Flat 202, Cedar Grove" })).toBeVisible();
+  await noOverflow(page);
+  await accessibility(page);
+  await capture(page, "provider-320-water-khata-overview");
+  await page.getByRole("searchbox", { name: "Search customers" }).fill("101");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Customer khata for Flat 202, Cedar Grove" })).toHaveCount(0);
+  await expect(summary.getByText("₹145.00", { exact: true }).first()).toBeVisible();
+  await page.getByRole("combobox", { name: "Month" }).selectOption("07");
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "Customer khata" });
+  await expect(dialog.getByRole("heading", { name: "July 2026" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Record payment" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(open).toBeFocused();
+  await page.getByRole("combobox", { name: "Month" }).selectOption("08");
+  await open.click();
+  await expect(dialog.getByRole("heading", { name: "August 2026" })).toBeVisible();
+  await dialog.getByRole("spinbutton", { name: "Payment amount (INR)" }).fill("50");
+  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await expect(dialog.getByText("₹55.00", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(summary.getByText("₹95.00", { exact: true })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search customers" }).clear();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Customer khata for Flat 202, Cedar Grove" })).toBeVisible();
+  await page.setViewportSize(wide);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await noOverflow(page);
+  await capture(page, "provider-1440-water-khata-overview");
 });
 
 test("provider settles extra Water Can deliveries at the saved rate for Work, Activity and khata", async ({ page, arrange }) => {
@@ -1109,17 +1231,28 @@ test("provider settles extra Water Can deliveries at the saved rate for Work, Ac
   await expect(original.locator("strong").filter({ hasText: /70\.00/ })).toBeVisible();
   await page.getByRole("button", { name: "Mark completed" }).click();
   const count = page.getByRole("spinbutton", { name: "Refill 10 L (2 ordered)" });
+  const returnInput = page.getByRole("spinbutton", { name: "Empty cans returned" });
   await expect(count).toHaveValue("2");
-  await page.getByRole("spinbutton", { name: "Empty cans returned" }).fill("0");
+  await expect(returnInput).toHaveValue("2");
   await count.clear();
+  await expect(returnInput).toHaveValue("");
   await page.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(count).toHaveValue("");
   expect(await count.evaluate(input => (input as HTMLInputElement).validity.valueMissing)).toBe(true);
   await count.fill("0");
+  await expect(returnInput).toHaveValue("0");
   await page.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(page.getByText("Enter at least one delivered can.")).toBeVisible();
   await count.fill(String(deliveredCount));
-  await page.getByRole("spinbutton", { name: "Empty cans returned" }).fill("1");
+  await expect(returnInput).toHaveValue(String(deliveredCount));
+  await page.getByRole("button", { name: "Decrease Empty cans returned" }).click();
+  await expect(returnInput).toHaveValue(String(deliveredCount - 1));
+  await returnInput.fill("0");
+  await count.fill("2");
+  await expect(returnInput).toHaveValue("0");
+  await count.fill(String(deliveredCount));
+  await expect(returnInput).toHaveValue("0");
+  await returnInput.fill("1");
   await expect(page.getByText("Cans with customer after delivery: 2")).toBeVisible();
   await expect(page.getByText(/Final charge.*105\.00/)).toBeVisible();
   await noOverflow(page);

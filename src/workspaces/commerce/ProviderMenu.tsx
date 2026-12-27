@@ -36,7 +36,7 @@ export function ProviderMenuContent({ provider, slug, zonities, search, offering
   const editorOpener = useRef<HTMLButtonElement | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string; opener: HTMLButtonElement | null }>();
-  const [zonityPrice, setZonityPrice] = useState<{ item: MenuItem; opener: HTMLButtonElement }>();
+  const [zonityPrices, setZonityPrices] = useState<HTMLButtonElement>();
   const [customerPrices, setCustomerPrices] = useState<HTMLButtonElement>();
   const deleteCancel = useRef<HTMLButtonElement>(null);
   const menuHeader = useRef<HTMLElement>(null);
@@ -110,13 +110,18 @@ export function ProviderMenuContent({ provider, slug, zonities, search, offering
       {offeringName && <h2>{offeringName}</h2>}
       {!zonities && resource.data && <div className="workspace-actions provider-menu-actions">
         <span className="workspace-muted provider-menu-count">{products.size} {products.size === 1 ? "item" : "items"}</span>
-        {slug === "water-can" && <button type="button" className="button button--secondary" disabled={stale || action.working || !!editor}
-          onClick={event => setCustomerPrices(event.currentTarget)}>Customer pricing</button>}
         <button type="button" className="button button--primary"
           aria-label={offeringName ? `Add item to ${offeringName}` : undefined}
           onClick={event => openEditor({}, event.currentTarget)} disabled={stale || action.working || !!editor}>Add item</button>
       </div>}
     </header>}
+    {!zonities && slug === "water-can" && resource.data && <div role="group" aria-label="Pricing overrides" className="provider-pricing-overrides">
+      <span className="workspace-muted">Pricing overrides</span>
+      <button type="button" className="button button--secondary" disabled={stale || action.working || !!editor || !resource.data.length}
+        onClick={event => setZonityPrices(event.currentTarget)}>Zonity prices</button>
+      <button type="button" className="button button--secondary" disabled={stale || action.working || !!editor}
+        onClick={event => setCustomerPrices(event.currentTarget)}>Customer pricing</button>
+    </div>}
     <ResourceState {...resource} label="menu"
       empty={!zonities && resource.data?.length === 0 ? "No menu items yet." : undefined} />
     {resource.data && (zonities ? <ProviderMenuZonities provider={provider} items={resource.data} saving={stale || action.working} onSave={save} search={search} /> : <>
@@ -155,10 +160,6 @@ export function ProviderMenuContent({ provider, slug, zonities, search, offering
               {items.map(item => <li key={item.id} className="offering-menu-row">
                 <span>{item.variant || "Standard"}{!item.published && <span className="workspace-muted"> · Paused</span>}</span>
                 <strong>{money(item.price_minor, item.currency)}</strong>
-                {slug === "water-can" && <button type="button" className="button button--secondary"
-                  aria-label={`Zonity price for ${item.name} · ${item.variant || "Standard"}`}
-                  disabled={stale || action.working || !!editor}
-                  onClick={event => setZonityPrice({ item, opener: event.currentTarget })}>Zonity price</button>}
               </li>)}
             </ul>
           </div>
@@ -171,8 +172,8 @@ export function ProviderMenuContent({ provider, slug, zonities, search, offering
       })}</ul>}
     </>)}
     {!editor && !pendingDelete && feedback}
-    {zonityPrice && <WaterPricing provider={provider} item={zonityPrice.item}
-      opener={zonityPrice.opener} onClose={() => setZonityPrice(undefined)} />}
+    {zonityPrices && resource.data && <WaterPricing provider={provider} items={resource.data}
+      opener={zonityPrices} onClose={() => setZonityPrices(undefined)} />}
     {customerPrices && <WaterPricing provider={provider} opener={customerPrices} onClose={() => setCustomerPrices(undefined)} />}
     {pendingDelete && <WorkspaceDialog title="Delete menu item?" size="compact" opener={pendingDelete.opener}
       fallbackFocus={menuHeader} initialFocus={deleteCancel} busy={action.working} onDismiss={dismissDelete}

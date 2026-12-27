@@ -1,23 +1,37 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { MoreZonities, ZonityChoiceButton } from "../../platform/components/ZonityPicker";
 import { ActionFeedback, ResourceState } from "../../platform/components/AsyncFeedback";
+import { NumberField } from "../../platform/components/NumberInput";
 import { WorkspaceDialog } from "../../platform/components/WorkspaceDialog";
 import { ApiError } from "../../platform/api/transport";
 import { useAction, useResource } from "../../platform/useResource";
 import { commerceAPI, currencyScale, minorAmount, money, type MenuItem, type MenuPricingScope, type Zonity, type ZonityPriceOverride } from "./api";
 
-export function WaterPricing({ provider, item, opener, onClose }: {
+export function WaterPricing({ provider, items, opener, onClose }: {
   provider: string;
-  item?: MenuItem;
+  items?: MenuItem[];
   opener: HTMLElement;
   onClose: () => void;
 }) {
   const action = useAction();
+  const [itemID, setItemID] = useState("");
+  const item = items?.length === 1 ? items[0] : items?.find(row => row.id === itemID);
   const variantName = item && (item.variant ? `${item.name} · ${item.variant}` : item.name);
-  return <WorkspaceDialog title={item ? "Zonity prices" : "Customer pricing"} subtitle={variantName}
+  return <WorkspaceDialog title={items ? "Zonity prices" : "Customer pricing"} subtitle={items?.length === 1 ? variantName : undefined}
     opener={opener} onDismiss={onClose} busy={action.working}>
-    {item ? <ZonityPricing provider={provider} item={item} action={action} onSaved={onClose} />
-      : <CustomerPricing provider={provider} action={action} onSaved={onClose} />}
+    {items ? <>
+      {items.length > 1 && <label className="workspace-field">Menu item
+        <select className="workspace-input" value={item?.id ?? ""} disabled={action.working} onChange={event => {
+          action.clearFeedback();
+          setItemID(event.target.value);
+        }}>
+          <option value="">Choose a menu item</option>
+          {items.map(row => <option key={row.id} value={row.id}>{row.name}{row.variant ? ` · ${row.variant}` : ""}</option>)}
+        </select>
+      </label>}
+      {item && <ZonityPricing key={item.id} provider={provider} item={item} action={action} onSaved={onClose} />}
+      {!items.length && <p>No menu items yet.</p>}
+    </> : <CustomerPricing provider={provider} action={action} onSaved={onClose} />}
   </WorkspaceDialog>;
 }
 
@@ -216,8 +230,8 @@ function RateEditor({ scope, action, onSaved }: {
     {data && <form key={data.amount_minor ?? "default"} className="offering-menu-stack" onSubmit={save}>
       {customer ? <p>This adjustment applies to open and future orders. Use a positive amount for a surcharge, a negative amount for a discount, or zero for standard pricing.</p>
         : data.default_price_minor !== undefined && <p>Base price is {money(data.default_price_minor, data.currency)} per can.</p>}
-      <label className="workspace-field">{customer ? "Adjustment per can" : "Price per can"} ({data.currency})
-        <input className="workspace-input" type="number" name="amount" required min={customer ? undefined : 0}
+      <NumberField label={`${customer ? "Adjustment per can" : "Price per can"} (${data.currency})`}
+        name="amount" required min={customer ? undefined : 0}
           step={customer ? 1 : 1 / scale} disabled={disabled}
           ref={customer ? adjustmentInput : undefined}
           defaultValue={data.amount_minor === null && !customer ? "" : (data.amount_minor ?? 0) / scale}
@@ -225,7 +239,6 @@ function RateEditor({ scope, action, onSaved }: {
             // Use the edited amount as the step base so each step keeps its fractional part.
             input.defaultValue = input.value;
           } : undefined} />
-      </label>
       <div className="workspace-actions">
         <button className="button button--primary" type="submit" disabled={disabled}>Save rate</button>
         {(customer || data.amount_minor !== null) && <button className="button button--secondary" type="button"

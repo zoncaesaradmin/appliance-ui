@@ -2606,6 +2606,26 @@ export interface paths {
         patch: operations["recordProviderWaterCanReturn"];
         trace?: never;
     };
+    "/api/provider/v1/offering/water-khata/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read monthly Water Can Khata totals and customer accounts for one provider
+         * @description Returns provider-wide currency, can and delivered-item totals. Customer rows are paginated (50 per page) and can be searched by the latest order reference or delivery details. Search and pagination do not change totals. Customers with monthly activity or an outstanding monetary or physical balance are included.
+         */
+        get: operations["getProviderWaterKhataOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/provider/v1/offering/pricing-customers": {
         parameters: {
             query?: never;
@@ -5078,6 +5098,64 @@ export interface components {
             fulfillment_details: string;
             /** Format: date-time */
             ordered_at: string;
+        };
+        WaterKhataOverview: {
+            /** @example 2026-12 */
+            month: string;
+            /** @example 2026-12 */
+            current_month: string;
+            /** Format: int64 */
+            customer_count: number;
+            /** Format: int64 */
+            matching_customers: number;
+            totals: components["schemas"]["WaterKhataTotals"][];
+            can_inventory: components["schemas"]["WaterKhataCanTotals"];
+            items: components["schemas"]["WaterKhataItemTotal"][];
+            customers: components["schemas"]["WaterKhataCustomer"][];
+        };
+        WaterKhataTotals: {
+            currency: string;
+            /** Format: int64 */
+            opening_minor: number;
+            /** Format: int64 */
+            cans: number;
+            /** Format: int64 */
+            charges_minor: number;
+            /** Format: int64 */
+            payments_minor: number;
+            /** Format: int64 */
+            balance_minor: number;
+        };
+        WaterKhataCanTotals: {
+            tracked: boolean;
+            /** Format: int64 */
+            opening_cans: number;
+            /** Format: int64 */
+            delivered_cans: number;
+            /** Format: int64 */
+            returned_cans: number;
+            /** Format: int64 */
+            cans_with_customer: number;
+        };
+        WaterKhataCustomerAccount: components["schemas"]["WaterKhataTotals"] & {
+            /** @description Anchor order for opening the customer's statement in this currency. */
+            order_id: string;
+        };
+        WaterKhataCustomer: {
+            order_id: string;
+            order_reference: string;
+            fulfillment_details: string;
+            accounts: components["schemas"]["WaterKhataCustomerAccount"][];
+            can_inventory: components["schemas"]["WaterKhataCanTotals"];
+        };
+        WaterKhataItemTotal: {
+            item_id: string;
+            name: string;
+            currency: string;
+            /** Format: int64 */
+            cans: number;
+            /** Format: int64 */
+            charges_minor: number;
         };
         WaterKhataStatement: {
             /** @example 2026-12 */
@@ -11594,6 +11672,77 @@ export interface operations {
             };
             /** @description Expected JSON. */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Commerce temporarily unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getProviderWaterKhataOverview: {
+        parameters: {
+            query: {
+                provider_id: string;
+                /** @description Calendar month in India Standard Time. Defaults to the current month. */
+                month?: string;
+                q?: string;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Monthly Water Can portfolio and customer page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaterKhataOverview"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Access denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Commerce capability unavailable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

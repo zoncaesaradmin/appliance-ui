@@ -189,6 +189,20 @@
 .workspace-input[readonly] { background: var(--workspace-surface-muted); }
 :is(.workspace-input, .operator-shell .field > :is(input, select, textarea))[aria-invalid="true"] { border-color: var(--state-error); }
 textarea.workspace-input { resize: vertical; }
+.workspace-number-input {
+  display: grid;
+  grid-template-columns: var(--workspace-touch-min) minmax(0, 1fr) var(--workspace-touch-min);
+  align-items: center;
+  gap: var(--workspace-space-1);
+  min-inline-size: 0;
+}
+.workspace-number-input > .workspace-input {
+  appearance: textfield;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-number-input > .workspace-input::-webkit-inner-spin-button,
+.workspace-number-input > .workspace-input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 
 .workspace-choice {
   display: grid;

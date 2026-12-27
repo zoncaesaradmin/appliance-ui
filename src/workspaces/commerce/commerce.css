@@ -1,10 +1,30 @@
 .offering-menu-stack { display: grid; gap: var(--workspace-space-4, 1rem); min-width: 0; }
 .water-khata-period { align-items: end; }
 .water-khata-period .workspace-field { flex: 1 1 6rem; }
+.water-khata-period .workspace-number-field { flex-basis: 10rem; min-inline-size: min(100%, 10rem); }
 .water-khata-totals { display: grid; gap: var(--workspace-space-2, .5rem); }
 .water-khata-totals div { display: grid; grid-template-columns: 1fr auto; gap: var(--workspace-space-3, .75rem); }
 .water-khata-totals dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
 .water-khata-totals div:last-child { font-weight: 700; }
+.water-khata-search { align-items: end; }
+.water-khata-search .workspace-field { flex: 1 1 12rem; }
+.water-khata-item-table :is(th, td):not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
+.water-khata-item-table th:first-child { overflow-wrap: anywhere; }
+.water-khata-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--workspace-space-4); align-items: start; }
+.water-khata-summary-grid h3, .water-khata-customer h3 { margin: 0; overflow-wrap: anywhere; }
+.water-khata-summary-grid dl, .water-khata-customer-totals { margin: 0; }
+.water-khata-customer-account { display: grid; gap: var(--workspace-space-2); justify-items: start; }
+.water-khata-customer-account .water-khata-totals { inline-size: 100%; margin: 0; }
+@media (min-width: 600px) {
+  .water-khata-customer-account { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .water-khata-customer-totals { display: flex; flex-wrap: wrap; gap: var(--workspace-space-4); }
+  .water-khata-customer-totals div { grid-template-columns: 1fr; gap: var(--workspace-space-1); }
+  .water-khata-customer-totals dd { text-align: start; }
+}
+@media (max-width: 480px) {
+  .water-activity-views { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: stretch; }
+  .provider-shell .water-activity-views .button { min-inline-size: 0; padding-inline: .5rem; font-size: .875rem; white-space: nowrap; line-height: 1.2; }
+}
 .offering-menu-stack :where(h1, h2, p) { margin-block: 0; }
 .offering-menu-list { display: grid; gap: var(--workspace-space-2, .5rem); padding: 0; margin: 0; list-style: none; }
 .offering-menu-entry, .offering-menu-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--workspace-space-3, .75rem); }
@@ -18,6 +38,13 @@
 .offering-menu-quantity output { min-inline-size: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
 .provider-menu-actions { margin-inline-start: auto; }
 .provider-menu-count { font-variant-numeric: tabular-nums; }
+.provider-pricing-overrides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: var(--workspace-space-2);
+}
+.provider-pricing-overrides > span { grid-column: 1 / -1; }
+.provider-pricing-overrides > .button { min-inline-size: 0; white-space: normal; text-align: center; }
 .offering-menu-stack .provider-menu-card__header { display: flex; gap: var(--workspace-space-3); }
 .provider-menu-card .provider-menu-items {
   padding-block-start: var(--workspace-space-3);
@@ -141,5 +168,6 @@
 .customer-menu-product__details:not([hidden]) { display: grid; gap: var(--workspace-space-3, .75rem); min-width: 0; padding-inline-start: clamp(var(--workspace-space-3, .75rem), 4vw, var(--workspace-space-6, 1.5rem)); }
 
 .order-feedback, .order-feedback__saved { display: grid; gap: var(--workspace-space-2, .5rem); justify-items: start; }
+.order-feedback > .workspace-number-field { inline-size: min(100%, 18rem); }
 .order-feedback .workspace-form { width: 100%; margin: 0; }
 .order-feedback__saved { padding-block-start: var(--workspace-space-2, .5rem); border-block-start: 1px solid var(--workspace-border); }

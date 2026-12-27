@@ -484,7 +484,7 @@ test("Water Can providers plan time slots and turn one dated window off or on fr
   await expect(dialog.getByRole("checkbox", { name: "Enabled", exact: true })).toHaveCount(0);
   await expect(dialog.getByRole("group", { name: "Time slot 1", exact: true })).toBeVisible();
   await expect(dialog.getByRole("group", { name: "Time slot 2 · Inactive" }).getByLabel("Start time")).toBeDisabled();
-  await expect(dialog.getByText("Orders close 1 hour before each window.", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Orders close 1 hour before each time slot window.", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Add another time slot", exact: true }).click();
   const evening = dialog.getByRole("group", { name: "Time slot 3" });
   await evening.getByLabel("Start time").fill("17:00");

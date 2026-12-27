@@ -14,6 +14,7 @@ type MenuPricing = operations["getProviderMenuPricing"]["responses"][200]["conte
 export type ZonityPriceOverride = components["schemas"]["ProviderZonityPriceOverride"];
 type ZonityPricePage = operations["listProviderMenuZonityPrices"]["responses"][200]["content"]["application/json"];
 type WaterKhata = components["schemas"]["WaterKhataStatement"];
+export type WaterKhataOverview = components["schemas"]["WaterKhataOverview"];
 type WaterPayment = operations["recordProviderWaterKhataPayment"]["requestBody"]["content"]["application/json"];
 export type Zonity = components["schemas"]["OfferingZonityOption"];
 export type WaterSchedule = components["schemas"]["WaterSchedule"];
@@ -83,6 +84,8 @@ export const commerceAPI = {
   menuPricing: (scope: MenuPricingScope, signal: AbortSignal) => call<MenuPricing>("provider", "menu-pricing", scope, { signal }),
   saveMenuPricing: (scope: MenuPricingScope, amount_minor: number | null) => call<void>("provider", "menu-pricing", {}, { method: "PUT", body: { ...scope, amount_minor } }),
   waterKhata: (provider: string, order: string, month: string, signal: AbortSignal) => call<WaterKhata>("provider", "water-khata", { provider_id: provider, order_id: order, month }, { signal }),
+  waterKhataOverview: (provider: string, month: string, search: string, offset: number, signal: AbortSignal) =>
+    call<WaterKhataOverview>("provider", "water-khata/overview", { provider_id: provider, month, q: search, offset: String(offset) }, { signal }),
   recordWaterPayment: (body: WaterPayment, idempotencyKey: string) => call<void>("provider", "water-khata", {}, { method: "POST", body, idempotencyKey }),
   recordWaterCanReturn: (body: operations["recordProviderWaterCanReturn"]["requestBody"]["content"]["application/json"], idempotencyKey: string) =>
     call<void>("provider", "water-khata", {}, { method: "PATCH", body, idempotencyKey }),

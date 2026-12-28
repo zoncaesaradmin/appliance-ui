@@ -182,7 +182,7 @@ export function CustomerPaymentPage({ id }: { id: string }) {
             <section className="workspace-section workspace-resource">
               {data.options.length === 0 ? (
                 <p>
-                  UPI payment options are currently unavailable. You can pay the
+                  Payment options are currently unavailable. You can pay the
                   provider directly.
                 </p>
               ) : (

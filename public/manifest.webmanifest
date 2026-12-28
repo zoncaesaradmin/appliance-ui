@@ -1,6 +1,6 @@
 {
-  "name": "Zonited",
-  "short_name": "Zonited",
+  "name": "Zonity",
+  "short_name": "Zonity",
   "description": "A private local application workspace by Zon.",
   "start_url": "/app",
   "scope": "/",

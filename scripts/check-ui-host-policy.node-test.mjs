@@ -5,6 +5,19 @@ import { test } from 'node:test';
 
 const asset = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
 
+test('customer PWA is installed under the Zonity application name', () => {
+  const manifest = JSON.parse(asset('manifest.webmanifest'));
+  assert.equal(manifest.name, 'Zonity');
+  assert.equal(manifest.short_name, 'Zonity');
+  for (const file of ['app.html', 'index.html']) {
+    const html = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.match(html, /<meta name="application-name" content="Zonity"\s*\/>/);
+    assert.match(html, /<link rel="manifest" href="\/manifest.webmanifest"/);
+  }
+  const provider = JSON.parse(asset('provider-manifest.webmanifest'));
+  assert.equal(provider.short_name, 'Provider');
+});
+
 test('dynamic host policy bypasses PWA caching and prior shell caches retire', async () => {
   const handlers = new Map();
   const deleted = [];

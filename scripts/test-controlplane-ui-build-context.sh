@@ -16,4 +16,10 @@ done
 grep -Eq '^COPY tsconfig\.json index\.html app\.html geo\.html provider\.html \./$' "${CONTAINERFILE}" \
   || fail "web-build stage must copy all Vite HTML entrypoints"
 
+for tls_verify in true false; do
+  build_command="$(make -n -C "${UI_DIR}" image TARGET_ARCH=amd64 BUILDPLATFORM=linux/amd64 UI_BUILD_TLS_VERIFY="${tls_verify}")"
+  grep -Fq -- "--tls-verify=\"${tls_verify}\"" <<<"${build_command}" \
+    || fail "UI image build did not honor TLS verification=${tls_verify}"
+done
+
 echo "test-controlplane-ui-build-context: ok"

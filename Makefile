@@ -10,6 +10,7 @@ BUILDPLATFORM ?= $(shell $(CONTAINER_RUNTIME) info --format 'linux/{{.Host.Arch}
 UI_BASE_ARGS = $(foreach base,UI_NODE_IMAGE UI_GO_IMAGE UI_RUNTIME_IMAGE UI_WEB_DEPS_IMAGE,$(if $(strip $($(base))),--build-arg "$(base)=$($(base))"))
 USE_PREBAKED_NPM ?= 0
 RUNTIME_PREBAKED ?= 0
+UI_BUILD_TLS_VERIFY ?= true
 GO_MODULE := appliance-code/services/controlplane-ui
 LDFLAGS := -X $(GO_MODULE)/internal/version.Version=$(VERSION) -X $(GO_MODULE)/internal/version.Commit=$(COMMIT) -X $(GO_MODULE)/internal/version.BuildTime=$(BUILD_TIME)
 
@@ -36,7 +37,7 @@ verify-browser: install
 
 image:
 	@case "$(TARGET_ARCH)" in amd64|arm64) ;; *) echo 'Set TARGET_ARCH=amd64 or arm64.' >&2; exit 2;; esac
-	$(CONTAINER_RUNTIME) build --arch "$(TARGET_ARCH)" --build-arg BUILDPLATFORM="$(BUILDPLATFORM)" \
+	$(CONTAINER_RUNTIME) build --tls-verify="$(UI_BUILD_TLS_VERIFY)" --arch "$(TARGET_ARCH)" --build-arg BUILDPLATFORM="$(BUILDPLATFORM)" \
 		--build-arg TARGETARCH="$(TARGET_ARCH)" --build-arg VERSION="$(VERSION)" \
 		--build-arg COMMIT="$(COMMIT)" --build-arg BUILD_TIME="$(BUILD_TIME)" \
 		$(UI_BASE_ARGS) --build-arg USE_PREBAKED_NPM="$(USE_PREBAKED_NPM)" \

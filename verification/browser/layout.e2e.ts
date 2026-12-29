@@ -251,11 +251,22 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
       if (route.request().method() === "PATCH") {
         const draft = route.request().postDataJSON();
         if (draft.preview) {
-          expect(draft.generate.prefix_ranges).toEqual([{from:"SB",to:"SB"}]);
-          expect(draft.generate.suffix_ranges).toEqual([{from:"001",to:"002"}]);
-          return route.fulfill({json:{revision:0,layout:"apartment",suffix_format:"numeric",rules:[draft.generate],premises:[{code:"SB",units:[{portion:"001"},{portion:"002"}]}]}});
+          if(directoryWrites === 0) {
+            expect(draft.generate.prefix_ranges).toEqual([{from:"SB",to:"SB"}]);
+            expect(draft.generate.suffix_ranges).toEqual([{from:"001",to:"002"}]);
+            return route.fulfill({json:{revision:0,layout:"apartment",suffix_format:"numeric",rules:[draft.generate],premises:[{code:"SB",units:[{portion:"001"},{portion:"002"}]}]}});
+          }
+          expect(draft.revision).toBe(1);
+          expect(draft.generate).toEqual({prefix_ranges:[],all_prefixes:true,suffix_ranges:[{from:"002",to:"003"}]});
+          return route.fulfill({json:{...publishedDirectory,rules:[draft.generate],premises:[{...publishedDirectory.premises[0], units:[...publishedDirectory.premises[0].units,{portion:"003"}]}]}});
         }
-        expect(draft.premises).toEqual([{code:"SB",units:[{portion:"001"},{portion:"002"}]}]);
+        if(directoryWrites === 0) {
+          expect(draft.premises).toEqual([{code:"SB",units:[{portion:"001"},{portion:"002"}]}]);
+        } else {
+          expect(draft.premises).toEqual([{id:"building",code:"SB",units:[{id:"first-unit",portion:"001"},{id:"second-unit",portion:"002"},{portion:"003"}]}]);
+          publishedDirectory.revision++;
+          publishedDirectory.premises[0].units.push({id:"third-unit",portion:"003",name:"SB-003"});
+        }
         directoryWrites++;
       }
       return route.fulfill({ json: directoryWrites ? publishedDirectory : { revision: 0, layout: "", premises: [] } });
@@ -295,14 +306,13 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
     await expect(page.getByRole("link", { name: "Bills" })).toHaveAttribute("href", `/provider/mini-apps/bills/?zonity_id=${zone.id}`);
     const editor = page.getByRole("region", { name: "Units" });
     await editor.getByRole("combobox", { name: "Layout" }).selectOption("apartment");
-    const prefixes=editor.getByRole("group",{name:"Prefix ranges",exact:true});
-    await prefixes.getByRole("textbox",{name:"From",exact:true}).fill("SB");
-    await prefixes.getByRole("textbox",{name:"To",exact:true}).fill("SB");
+    await editor.getByRole("textbox",{name:"Prefix ranges",exact:true}).fill("SB");
     await editor.getByText("Repeat suffixes on floors",{exact:true}).click();
     await editor.getByRole("textbox",{name:"First floor"}).fill("0");
     await editor.getByRole("textbox",{name:"Last floor"}).fill("0");
     await editor.getByRole("textbox",{name:"Last unit on floor"}).fill("2");
     await editor.getByRole("button",{name:"Add floor ranges"}).click();
+    await expect(editor.getByRole("textbox",{name:"Suffix ranges",exact:true})).toHaveValue("001-002");
     const publish=editor.getByRole("button",{name:"Publish units"});
     await editor.getByRole("button",{name:"Generate preview"}).click();
     await expect(editor.getByText(/1 prefix · 2 active units/)).toBeVisible();
@@ -314,6 +324,17 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
     await noOverflow(page);
     await accessibility(page);
     await capture(page, `zonity-office-admin-${viewport.width}`);
+    await editor.getByRole("button", {name:"Add more units"}).click();
+    await editor.getByRole("checkbox", {name:"Apply to all existing prefixes (1)"}).check();
+    await editor.getByRole("textbox", {name:"Suffix ranges"}).fill("002-003");
+    await editor.getByRole("button", {name:"Generate preview"}).click();
+    await expect(editor.getByText(/1 prefix · 3 active units · 1 new/)).toBeVisible();
+    await expect(editor.getByRole("checkbox", {name:"Select SB-003"})).toBeVisible();
+    await expect(editor.getByRole("checkbox", {name:"Select SB-002"})).toHaveCount(0);
+    await noOverflow(page); await accessibility(page);
+    await publish.click();
+    await expect(editor.getByText("Units published.")).toBeVisible();
+    expect(directoryWrites).toBe(2);
     await page.goto("/provider");
     await expect(page).toHaveURL(/\/provider\/office$/);
     await expect(page.getByRole("heading", { level: 1, name: "Zonity Admin Team" })).toBeVisible();

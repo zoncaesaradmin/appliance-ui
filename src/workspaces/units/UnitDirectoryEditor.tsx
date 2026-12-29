@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { components } from "../../openapi-types";
 import { requestWithSession } from "../../platform/api/session";
 import { requestJSON, type RequestOptions } from "../../platform/api/transport";
@@ -7,6 +7,7 @@ import {
   ResourceState,
 } from "../../platform/components/AsyncFeedback";
 import { useAction, useResource } from "../../platform/useResource";
+import "./unit-directory-editor.css";
 
 type Directory = components["schemas"]["ZonityUnitDirectory"];
 type Range = components["schemas"]["UnitNumberRange"];
@@ -14,19 +15,53 @@ type Rule = components["schemas"]["UnitGenerationRule"];
 type Pair = components["schemas"]["UnitNamePair"];
 type Premise = Directory["premises"][number];
 type Unit = Premise["units"][number];
-const pageSize = 40;
-const blankRange: Range = { from: "", to: "" };
+const pageSize = 100;
 const sortNames = new Intl.Collator("en", {
   numeric: true,
   sensitivity: "base",
 });
 const pairName = (pair: Pair) => `${pair.prefix}-${pair.suffix}`;
 const same = (a: string, b: string) => a.toUpperCase() === b.toUpperCase();
-const enteredRanges = (ranges: Range[]) =>
-  ranges
-    .filter((r) => r.from.trim() || r.to.trim())
-    .map(({ from, to }) => ({ from: from.trim(), to: to.trim() }));
 const singleRange = (value: string): Range => ({ from: value, to: value });
+const activeUnitCount = (directory: Directory) => directory.premises.reduce(
+  (count, premise) => count + premise.units.filter((unit) => !unit.retired).length, 0,
+);
+
+function parseRangeList(input: string, prefix: boolean): { ranges: Range[]; error?: string } {
+  const text = input.trim();
+  // Quoted codes preserve existing prefixes containing commas or quotes.
+  const endpoint = '"(?:[^"]|"")*"|[^",-]+?';
+  const entry = new RegExp(String.raw`\s*(${endpoint})\s*(?:-\s*(${endpoint})\s*)?(,|$)`, "y");
+  const decode = (value: string) => value.startsWith('"')
+    ? value.slice(1, -1).replaceAll('""', '"').trim()
+    : value.trim();
+  const invalid = (error: string) => ({ ranges: [], error });
+  const ranges: Range[] = [];
+  while (entry.lastIndex < text.length) {
+    const match = entry.exec(text);
+    if (!match || (match[3] && entry.lastIndex === text.length)) {
+      return invalid("Enter comma-separated values or ranges with both endpoints.");
+    }
+    const from = decode(match[1]);
+    const to = decode(match[2] ?? match[1]);
+    if (prefix) {
+      const valid = (value: string) => !!value && new TextEncoder().encode(value).length <= 64 && !/[-\p{Cc}]/u.test(value);
+      if (!valid(from) || !valid(to)) return invalid("Enter valid prefix codes of up to 64 bytes.");
+    } else {
+      const valid = (value: string) => /^\d{1,32}$/.test(value) && !/^0+$/.test(value);
+      if (!valid(from) || !valid(to)) return invalid("Suffixes must be positive numbers.");
+      if (BigInt(from) > BigInt(to)) return invalid("A suffix range must start at or before its end.");
+    }
+    ranges.push({ from, to });
+    if (ranges.length > 200) return invalid("Use at most 200 entries per field.");
+  }
+  return { ranges };
+}
+
+function formatRangeList(ranges: Range[]): string {
+  const encode = (value: string) => /[",]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+  return ranges.map(({ from, to }) => from === to ? encode(from) : `${encode(from)}-${encode(to)}`).join(", ");
+}
 function suffixName(value: string, format: Directory["suffix_format"]) {
   const text = value.trim();
   if (format === "numeric" && /^\d+$/.test(text))
@@ -55,64 +90,39 @@ function clean(directory: Directory): Directory {
   };
 }
 
-function RangeEditor({
-  title,
-  ranges,
-  prefix,
+function RangeField({
+  label,
+  value,
+  hint,
+  error,
   change,
 }: {
-  title: string;
-  ranges: Range[];
-  prefix?: boolean;
-  change: (ranges: Range[]) => void;
+  label: string;
+  value: string;
+  hint: string;
+  error?: string;
+  change: (value: string) => void;
 }) {
-  function update(index: number, patch: Partial<Range>) {
-    change(
-      ranges.map((item, i) => (i === index ? { ...item, ...patch } : item)),
-    );
-  }
+  const id = useId();
   return (
-    <fieldset className="workspace-form">
-      <legend>{title}</legend>
-      {ranges.map((range, index) => (
-        <div className="workspace-resource workspace-form" key={index}>
-          <div className="workspace-actions">
-            <label className="workspace-field">
-              From
-              <input
-                className="workspace-input"
-                inputMode={prefix ? "text" : "numeric"}
-                maxLength={prefix ? 64 : 32}
-                value={range.from}
-                onChange={(e) => update(index, { from: e.target.value })}
-              />
-            </label>
-            <label className="workspace-field">
-              To
-              <input
-                className="workspace-input"
-                inputMode={prefix ? "text" : "numeric"}
-                maxLength={prefix ? 64 : 32}
-                value={range.to}
-                onChange={(e) => update(index, { to: e.target.value })}
-              />
-            </label>
-          </div>
-        </div>
-      ))}
-      <button
-        type="button"
-        className="button button--secondary"
-        disabled={ranges.length >= 200}
-        onClick={() => change([...ranges, { ...blankRange }])}
-      >
-        Add {prefix ? "prefix" : "suffix"} range
-      </button>
-    </fieldset>
+    <div className="workspace-field">
+      <label htmlFor={id}>{label}</label>
+      <textarea
+        id={id}
+        className="workspace-input"
+        rows={2}
+        value={value}
+        aria-invalid={!!error}
+        aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
+        onChange={(e) => change(e.target.value)}
+      />
+      <span id={`${id}-hint`} className="workspace-muted unit-range-hint">{hint}</span>
+      {error && <span id={`${id}-error`} role="alert">{error}</span>}
+    </div>
   );
 }
 
-function FloorRanges({ append }: { append: (ranges: Range[]) => void }) {
+function FloorRanges({ append, disabled }: { append: (ranges: Range[]) => void; disabled: boolean }) {
   const [start, setStart] = useState("1"),
     [end, setEnd] = useState("10"),
     [first, setFirst] = useState("1"),
@@ -176,7 +186,7 @@ function FloorRanges({ append }: { append: (ranges: Range[]) => void }) {
         <button
           type="button"
           className="button button--secondary"
-          disabled={!valid}
+          disabled={disabled || !valid}
           onClick={() =>
             append(
               Array.from({ length: b - a + 1 }, (_, i) => ({
@@ -222,13 +232,20 @@ export function UnitDirectoryEditor({
   });
   const action = useAction();
   const [draft, setDraft] = useState<Directory>();
-  const [prefixRanges, setPrefixRanges] = useState<Range[]>([]);
+  const [prefixText, setPrefixText] = useState("");
   const [allPrefixes, setAllPrefixes] = useState(false);
-  const [suffixRanges, setSuffixRanges] = useState<Range[]>([]);
+  const [suffixText, setSuffixText] = useState("");
   const [search, setSearch] = useState("");
+  const [newOnly, setNewOnly] = useState(false);
   const [page, setPage] = useState(0);
-  const [showInactive, setShowInactive] = useState(false);
-  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(() => new Set());
+  const [lastRemoval, setLastRemoval] = useState<Pair[]>([]);
+  const [generationOpen, setGenerationOpen] = useState(false);
+  const [removedOpen, setRemovedOpen] = useState(false);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const generationHeading = useRef<HTMLHeadingElement>(null);
+  const correctionInput = useRef<HTMLInputElement>(null);
+  const focusDestination = useRef<"review" | "generation" | undefined>(undefined);
   const [prefixToEdit, setPrefixToEdit] = useState("");
   const [prefixCorrection, setPrefixCorrection] = useState("");
   const [prefixLabel, setPrefixLabel] = useState("");
@@ -254,26 +271,54 @@ export function UnitDirectoryEditor({
       : "numeric");
   const layout = directory?.layout;
   const stale = !!draft && !!saved && draft.revision !== saved.revision;
+  const showGeneration = generationOpen || !directory?.premises.length;
   useEffect(() => {
-    setAllPrefixes(false);
-    if (layout === "plotted") {
-      setPrefixRanges([{ ...blankRange }]);
-      setSuffixRanges([{ from: "001", to: "001" }]);
-    } else if (layout === "apartment") {
-      setPrefixRanges([{ ...blankRange }]);
-      setSuffixRanges([{ ...blankRange }]);
+    const destination = showGeneration ? "generation" : "review";
+    if (focusDestination.current === destination) {
+      focusDestination.current = undefined;
+      (showGeneration ? generationHeading : reviewHeading).current?.focus();
     }
-  }, [layout]);
+  }, [showGeneration]);
+  useEffect(() => {
+    if (editing) correctionInput.current?.focus();
+  }, [editing?.prefix, editing?.suffix]);
+  useEffect(() => {
+    setSelectedRows(new Set());
+    setEditing(undefined);
+    setLastRemoval([]);
+    setNewOnly(false);
+  }, [saved?.revision]);
+  function openGeneration() {
+    focusDestination.current = "generation";
+    setError("");
+    action.clearFeedback();
+    setGenerationOpen(true);
+  }
+  function openReview() {
+    focusDestination.current = "review";
+    setGenerationOpen(false);
+  }
+  function resetRanges() {
+    setAllPrefixes(false);
+    setPrefixText("");
+    setSuffixText(layout === "plotted" ? "001" : "");
+  }
+  useEffect(resetRanges, [layout]);
   function change(next: Directory) {
     setDraft({ ...next, suffix_format: next.suffix_format ?? format });
     setError("");
+    setSelectedRows(new Set());
+    setEditing(undefined);
+    setLastRemoval([]);
   }
   function generate() {
-    if (!directory || !layout || stale) return;
+    if (!directory || !layout || stale || !canGenerate) return;
+    const before = activeUnitCount(directory);
+    const added = (preview: Directory) => activeUnitCount(preview) - before;
     const rule: Rule = {
-      prefix_ranges: enteredRanges(prefixRanges),
+      prefix_ranges: parsedPrefixes.ranges,
       all_prefixes: allPrefixes,
-      suffix_ranges: enteredRanges(suffixRanges),
+      suffix_ranges: parsedSuffixes.ranges,
     };
     void action.run(
       () =>
@@ -287,12 +332,20 @@ export function UnitDirectoryEditor({
           },
         }),
       (preview) => {
+        if (added(preview) === 0) return;
         setDraft(preview);
+        resetRanges();
+        setNewOnly(!!saved?.revision);
         setPage(0);
         setSearch("");
-        setSelectedRows([]);
+        setSelectedRows(new Set());
+        setLastRemoval([]);
+        setEditing(undefined);
+        openReview();
       },
-      "Unit preview generated.",
+      (preview) => added(preview) === 0
+        ? "No new units in these ranges. Existing and removed units were skipped."
+        : `${added(preview)} new ${added(preview) === 1 ? "unit" : "units"} added to the draft.`,
       resource.retry,
     );
   }
@@ -304,13 +357,13 @@ export function UnitDirectoryEditor({
         to: text + to,
       })),
     ];
-    setPrefixRanges(prefixes.length ? prefixes : [{ ...blankRange }]);
+    setPrefixText(formatRangeList(prefixes));
     setAllPrefixes(!!rule.all_prefixes);
     const suffixes = [
       ...(rule.suffix_ranges || []),
       ...(rule.suffixes || []).map(singleRange),
     ];
-    setSuffixRanges(suffixes.length ? suffixes : [{ ...blankRange }]);
+    setSuffixText(formatRangeList(suffixes));
   }
   function exclude(prefix: string, suffix: string, exclusions: Pair[]) {
     if (
@@ -320,46 +373,62 @@ export function UnitDirectoryEditor({
     )
       exclusions.push({ prefix, suffix });
   }
-  function remove(names: string[]) {
-    if (!directory) return;
+  function remove(names: Set<string>) {
+    if (!directory || stale || action.working) return;
     const exclusions = [...(directory.excluded || [])];
+    const excludedNames = new Set(exclusions.map((pair) => pairName(pair).toUpperCase()));
+    const removed: Pair[] = [];
     const premises = directory.premises.map((p) => ({
       ...p,
       units: p.units.flatMap((u) => {
-        if (!names.includes(pairName({ prefix: p.code, suffix: u.portion })))
-          return [u];
+        const pair = { prefix: p.code, suffix: u.portion };
+        const name = pairName(pair);
+        if (u.retired || !names.has(name)) return [u];
+        removed.push(pair);
         if (u.id) return [{ ...u, retired: true }];
-        exclude(p.code, u.portion, exclusions);
+        if (!excludedNames.has(name.toUpperCase())) {
+          exclusions.push(pair);
+          excludedNames.add(name.toUpperCase());
+        }
         return [];
       }),
     }));
+    if (!removed.length) return;
     change({ ...directory, premises, excluded: exclusions });
-    setSelectedRows([]);
+    setLastRemoval(removed);
   }
-  function restore(prefix: string, suffix: string) {
-    if (!directory) return;
+  function restoreMany(pairs: Pair[]) {
+    if (!directory || stale || action.working) return;
+    const byPrefix = new Map<string, Map<string, string>>();
+    for (const { prefix, suffix } of pairs) {
+      const key = prefix.toUpperCase();
+      if (!byPrefix.has(key)) byPrefix.set(key, new Map());
+      byPrefix.get(key)!.set(suffix.toUpperCase(), suffix);
+    }
     const premises = directory.premises.map((p) => {
-      if (!same(p.code, prefix)) return p;
-      const exists = p.units.some((u) => same(u.portion, suffix));
-      return {
-        ...p,
-        units: exists
-          ? p.units.map((u) =>
-              same(u.portion, suffix) ? { ...u, retired: false } : u,
-            )
-          : [...p.units, { portion: suffix }],
-      };
+      const targets = byPrefix.get(p.code.toUpperCase());
+      if (!targets) return p;
+      const remaining = new Map(targets);
+      const units = p.units.map((u) => {
+        if (!remaining.delete(u.portion.toUpperCase())) return u;
+        return { ...u, retired: false };
+      });
+      for (const suffix of remaining.values()) units.push({ portion: suffix });
+      return { ...p, units };
     });
     change({
       ...directory,
       premises,
       excluded_prefixes: directory.excluded_prefixes?.filter(
-        (item) => !same(item, prefix),
+        (prefix) => !byPrefix.has(prefix.toUpperCase()),
       ),
       excluded: (directory.excluded || []).filter(
-        (e) => !(same(e.prefix, prefix) && same(e.suffix, suffix)),
+        (e) => !byPrefix.get(e.prefix.toUpperCase())?.has(e.suffix.toUpperCase()),
       ),
     });
+  }
+  function restore(prefix: string, suffix: string) {
+    restoreMany([{ prefix, suffix }]);
   }
   function correctSuffix() {
     if (!directory || !editing) return;
@@ -488,7 +557,11 @@ export function UnitDirectoryEditor({
       (published) => {
         resource.setData(published);
         setDraft(undefined);
-        setSelectedRows([]);
+        setNewOnly(false);
+        resetRanges();
+        setSelectedRows(new Set());
+        setLastRemoval([]);
+        setEditing(undefined);
       },
       "Units published.",
       resource.retry,
@@ -503,22 +576,69 @@ export function UnitDirectoryEditor({
       })),
     )
     .sort((a, b) => sortNames.compare(a.name, b.name));
-  const activeCount = rows.filter((r) => !r.unit.retired).length;
-  const filtered = rows.filter(
-    (r) =>
-      (showInactive || !r.unit.retired) &&
-      r.name.toLowerCase().includes(search.toLowerCase()),
+  const activeRows = rows.filter((row) => !row.unit.retired);
+  const activeCount = activeRows.length;
+  const isExtension = !!draft && !!saved?.revision;
+  const newCount = isExtension ? activeRows.filter((row) => !row.unit.id).length : 0;
+  const showingNew = isExtension && newOnly;
+  const filtered = activeRows.filter(
+    (row) => (!showingNew || !row.unit.id) && row.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
+  const selected = activeRows.filter((row) => selectedRows.has(row.name));
+  const selectedCount = selected.length;
+  const matchingSelected = filtered.filter((row) => selectedRows.has(row.name)).length;
+  const allMatching = filtered.length > 0 && matchingSelected === filtered.length;
+  function clearSelection() {
+    setSelectedRows(new Set());
+    setEditing(undefined);
+    setError("");
+  }
+  function selectMatching(checked: boolean) {
+    setEditing(undefined);
+    setError("");
+    setSelectedRows((current) => {
+      const next = new Set(current);
+      for (const row of filtered) {
+        if (checked) next.add(row.name);
+        else next.delete(row.name);
+      }
+      return next;
+    });
+  }
+  const removedPairs = rows.filter((row) => row.unit.retired).map((row) => ({
+    prefix: row.prefix, suffix: row.unit.portion,
+  }));
+  const removedNames = new Set(removedPairs.map((pair) => pairName(pair).toUpperCase()));
+  for (const pair of directory?.excluded || []) {
+    if (!removedNames.has(pairName(pair).toUpperCase())) {
+      removedPairs.push(pair);
+      removedNames.add(pairName(pair).toUpperCase());
+    }
+  }
+  removedPairs.sort((a, b) => sortNames.compare(pairName(a), pairName(b)));
+  const canPublish = !!draft && !stale && !action.working &&
+    !!directory?.premises.length && !resource.error && !selectedCount && !editing;
+  function discardDraft() {
+    setDraft(undefined);
+    setGenerationOpen(false);
+    setNewOnly(false);
+    resetRanges();
+    setSelectedRows(new Set());
+    setLastRemoval([]);
+    setEditing(undefined);
+    setError("");
+    setSearch("");
+    setPage(0);
+  }
   const reusableRules = (directory?.rules || []).filter((rule) =>
     (rule.suffixes || []).every((suffix) => /^\d+$/.test(suffix) && !/^0+$/.test(suffix)) &&
     (rule.prefixes?.length || 0) + (rule.prefix_ranges?.length || 0) <= 200 &&
     (rule.suffixes?.length || 0) + (rule.suffix_ranges?.length || 0) <= 200,
   );
-  const prefixesEntered = enteredRanges(prefixRanges);
-  const suffixesEntered = enteredRanges(suffixRanges);
-  const complete = (ranges: Range[]) => ranges.every((r) => r.from && r.to);
-  const canGenerate = (allPrefixes || prefixesEntered.length > 0) &&
-    suffixesEntered.length > 0 && complete(prefixesEntered) && complete(suffixesEntered);
+  const parsedPrefixes = parseRangeList(prefixText, true);
+  const parsedSuffixes = parseRangeList(suffixText, false);
+  const canGenerate = !parsedPrefixes.error && !parsedSuffixes.error &&
+    (allPrefixes || parsedPrefixes.ranges.length > 0) && parsedSuffixes.ranges.length > 0;
   const currentPage = Math.min(
     page,
     Math.max(0, Math.ceil(filtered.length / pageSize) - 1),
@@ -531,9 +651,9 @@ export function UnitDirectoryEditor({
       <h2>Unit numbering</h2>
       <ResourceState {...resource} label="unit directory" />
       {directory && (
-        <div className="workspace-form">
-          {directory.revision === 0 && (
-            <label className="workspace-field">
+        <div className="workspace-section unit-directory-workspace">
+          {showGeneration && directory.revision === 0 && (
+            <label className="workspace-field workspace-form-width">
               Layout
               <select
                 className="workspace-input"
@@ -551,16 +671,16 @@ export function UnitDirectoryEditor({
               </select>
             </label>
           )}
-          {layout && (
+          {layout && showGeneration && (
             <fieldset
               className="workspace-form"
               disabled={action.working || stale}
             >
-              <p>
-                {layout === "plotted"
-                  ? "Enter plot ranges such as 1 to 150. For one plot, enter 295 to 295."
-                  : "Enter building ranges such as A to C or T1 to T8. For one building, enter SB to SB."}
-              </p>
+              <h3 ref={generationHeading} tabIndex={-1}>{directory.premises.length ? "Add more units" : "Generate units"}</h3>
+              <span className="workspace-muted">Use commas between entries and hyphens for inclusive ranges. Single values also work.</span>
+              {!!directory.premises.length && (
+                <span className="workspace-muted">Use existing prefix spelling, including leading zeroes. Existing and removed units are skipped automatically.</span>
+              )}
               {directory.premises.length > 0 && (
                 <label className="workspace-choice">
                   <input
@@ -571,18 +691,185 @@ export function UnitDirectoryEditor({
                   Apply to all existing prefixes ({directory.premises.length})
                 </label>
               )}
-              <RangeEditor
-                title="Prefix ranges"
-                ranges={prefixRanges}
-                prefix
-                change={setPrefixRanges}
+              <RangeField
+                label="Prefix ranges"
+                value={prefixText}
+                hint={layout === "plotted" ? "For example, 001-400, 501-550, 575." : "For example, A-C, T1-T8, SB."}
+                error={parsedPrefixes.error}
+                change={setPrefixText}
               />
+              <RangeField
+                label="Suffix ranges"
+                value={suffixText}
+                hint="For example, 001, 101-104, 901-904, 1001-1004. Suffixes use at least three digits."
+                error={parsedSuffixes.error}
+                change={setSuffixText}
+              />
+              {layout === "apartment" && (
+                <FloorRanges
+                  disabled={!!parsedSuffixes.error}
+                  append={(ranges) => {
+                    if (parsedSuffixes.error) return;
+                    const next = [...parsedSuffixes.ranges, ...ranges];
+                    if (next.length > 200) {
+                      setError("Use at most 200 suffix ranges per generation.");
+                      return;
+                    }
+                    setSuffixText(formatRangeList(next));
+                    setError("");
+                  }}
+                />
+              )}
+              {!!reusableRules.length && (
+                <details>
+                  <summary>Saved generation settings</summary>
+                  {reusableRules.map((rule, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className="button button--secondary"
+                      onClick={() => reuse(rule)}
+                    >
+                      Reuse range {index + 1}
+                    </button>
+                  ))}
+                </details>
+              )}
+              <div className="workspace-actions">
+                <button type="button" className="button button--primary" onClick={generate} disabled={!canGenerate}>
+                  Generate preview
+                </button>
+                {!!directory.premises.length && (
+                  <button type="button" className="button button--secondary" onClick={openReview}>
+                    Review unit list
+                  </button>
+                )}
+              </div>
+            </fieldset>
+          )}
+          {layout && !showGeneration && directory.premises.length > 0 && (
+            <section className="workspace-section unit-review" aria-label="Review unit list">
+              <div className="workspace-resource__heading">
+                <div>
+                  <h3 ref={reviewHeading} tabIndex={-1}>Review unit list</h3>
+                  <p className="workspace-muted">
+                    {directory.premises.length} {directory.premises.length === 1 ? "prefix" : "prefixes"} ·{" "}
+                    {activeCount} active {activeCount === 1 ? "unit" : "units"}
+                    {isExtension && ` · ${newCount} new`}
+                    {!!removedPairs.length && ` · ${removedPairs.length} removed`}
+                  </p>
+                </div>
+                <button type="button" className={`button ${draft ? "button--secondary" : "button--primary"}`} disabled={action.working || stale} onClick={openGeneration}>
+                  Add more units
+                </button>
+              </div>
+              <label className="workspace-field workspace-form-width">
+                Search unit names
+                <input className="workspace-input" value={search} onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }} />
+              </label>
+              {isExtension && (newCount > 0 || showingNew) && (
+                <label className="workspace-choice">
+                  <input
+                    className="workspace-choice__input"
+                    type="checkbox"
+                    checked={showingNew}
+                    onChange={(e) => { setNewOnly(e.target.checked); setPage(0); }}
+                  />
+                  Show new units only ({newCount})
+                </label>
+              )}
+              <div className="unit-review-toolbar">
+                <label className="workspace-choice">
+                  <input
+                    className="workspace-choice__input"
+                    type="checkbox"
+                    checked={allMatching}
+                    ref={(input) => { if (input) input.indeterminate = matchingSelected > 0 && !allMatching; }}
+                    disabled={action.working || stale || !filtered.length}
+                    onChange={(e) => selectMatching(e.target.checked)}
+                  />
+                  Select all {search.trim() ? "matching units" : showingNew ? "new units" : "units"} ({filtered.length})
+                </label>
+                <div className="workspace-actions">
+                  <span role="status">{selectedCount} selected</span>
+                </div>
+              </div>
+              {editing && (
+                <div className="workspace-resource workspace-form">
+                  <h3>Correct {editing.prefix}-{editing.suffix}</h3>
+                  <label className="workspace-field">Unit suffix
+                    <input ref={correctionInput} className="workspace-input" value={editing.value} maxLength={32}
+                      onChange={(e) => setEditing({ ...editing, value: e.target.value })} />
+                  </label>
+                  {error && <p role="alert">{error}</p>}
+                  <div className="workspace-actions">
+                    <button type="button" className="button button--primary" disabled={action.working || stale}
+                      onClick={correctSuffix}>Apply correction</button>
+                    <button type="button" className="button button--secondary" onClick={() => { setEditing(undefined); setError(""); }}>Cancel</button>
+                  </div>
+                </div>
+              )}
+              {filtered.length ? (
+                <ul className="unit-review-grid" aria-label="Unit names">
+                  {filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(({ unit, name }) => (
+                    <li key={unit.id || name}>
+                      <label className="workspace-choice unit-review-choice">
+                        <input
+                          className="workspace-choice__input"
+                          type="checkbox"
+                          aria-label={`Select ${name}`}
+                          disabled={action.working || stale}
+                          checked={selectedRows.has(name)}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setSelectedRows((current) => {
+                              const next = new Set(current);
+                              if (checked) next.add(name);
+                              else next.delete(name);
+                              return next;
+                            });
+                            setEditing(undefined);
+                          }}
+                        />
+                        <strong>{name}</strong>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p>{search.trim() ? "No matching unit names." : showingNew ? "No new units remain." : "No active units remain."}</p>}
+              {filtered.length > pageSize && (
+                <nav className="workspace-actions" aria-label="Unit list pages">
+                  <button type="button" className="button button--secondary" disabled={currentPage === 0}
+                    onClick={() => setPage(currentPage - 1)}>Previous</button>
+                  <span>{currentPage * pageSize + 1}–{Math.min((currentPage + 1) * pageSize, filtered.length)} of {filtered.length}</span>
+                  <button type="button" className="button button--secondary" disabled={(currentPage + 1) * pageSize >= filtered.length}
+                    onClick={() => setPage(currentPage + 1)}>Next</button>
+                </nav>
+              )}
+              {!!removedPairs.length && (
+                <details onToggle={(event) => setRemovedOpen(event.currentTarget.open)}>
+                  <summary>Removed units ({removedPairs.length})</summary>
+                  {removedOpen && <ul className="unit-review-grid">
+                    {removedPairs.map((pair) => (
+                      <li key={pairName(pair)}>
+                        <button type="button" className="button button--secondary unit-review-restore"
+                          disabled={action.working || stale} onClick={() => restore(pair.prefix, pair.suffix)}>
+                          Restore {pairName(pair)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>}
+                </details>
+              )}
               {directory.premises.length > 0 && (
                 <details>
                   <summary>
                     Review prefixes ({directory.premises.length})
                   </summary>
-                  <div className="workspace-form">
+                  <fieldset className="workspace-form" disabled={action.working || stale}>
                     <label className="workspace-field">
                       Prefix to correct
                       <select
@@ -644,7 +931,7 @@ export function UnitDirectoryEditor({
                         </button>
                       </>
                     )}
-                  </div>
+                  </fieldset>
                 </details>
               )}
               {Boolean(directory.excluded_prefixes?.length) && (
@@ -657,244 +944,12 @@ export function UnitDirectoryEditor({
                       type="button"
                       className="button button--secondary"
                       key={prefix}
+                      disabled={action.working || stale}
                       onClick={() => restorePrefix(prefix)}
                     >
                       Restore prefix {prefix}
                     </button>
                   ))}
-                </details>
-              )}
-              <p>Suffixes use at least three digits. Enter 001 to 001 for a single unit.</p>
-              <RangeEditor
-                title="Suffix ranges (inclusive)"
-                ranges={suffixRanges}
-                change={setSuffixRanges}
-              />
-              {layout === "apartment" && (
-                <FloorRanges
-                  append={(ranges) => {
-                    const next = [...enteredRanges(suffixRanges), ...ranges];
-                    if (next.length > 200) {
-                      setError("Use at most 200 suffix ranges per generation.");
-                      return;
-                    }
-                    setSuffixRanges(next);
-                  }}
-                />
-              )}
-              {!!reusableRules.length && (
-                <details>
-                  <summary>Saved generation settings</summary>
-                  {reusableRules.map((rule, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      className="button button--secondary"
-                      onClick={() => reuse(rule)}
-                    >
-                      Reuse range {index + 1}
-                    </button>
-                  ))}
-                </details>
-              )}
-              <button
-                type="button"
-                className="button button--primary"
-                onClick={generate}
-                disabled={!canGenerate}
-              >
-                Generate preview
-              </button>
-            </fieldset>
-          )}
-          {layout && directory.premises.length > 0 && (
-            <section className="workspace-section workspace-resource">
-              <h3>Review unit list</h3>
-              <p>
-                {directory.premises.length}{" "}
-                {directory.premises.length === 1 ? "prefix" : "prefixes"} ·{" "}
-                {activeCount} active {activeCount === 1 ? "unit" : "units"} ·{" "}
-                {rows.length - activeCount} retired ·{" "}
-                {directory.excluded?.length || 0} excluded
-              </p>
-              {draft && (
-                <p>
-                  {rows.filter((r) => !r.unit.id && !r.unit.retired).length} new
-                  units in draft
-                </p>
-              )}
-              <label className="workspace-field">
-                Search unit names
-                <input
-                  className="workspace-input"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(0);
-                  }}
-                />
-              </label>
-              <label className="workspace-choice">
-                <input
-                  type="checkbox"
-                  checked={showInactive}
-                  onChange={(e) => {
-                    setShowInactive(e.target.checked);
-                    setPage(0);
-                  }}
-                />
-                Show retired units
-              </label>
-              {selectedRows.length > 0 && (
-                <button
-                  type="button"
-                  className="button button--secondary"
-                  disabled={action.working}
-                  onClick={() => remove(selectedRows)}
-                >
-                  Remove selected ({selectedRows.length})
-                </button>
-              )}
-              <ul className="workspace-list">
-                {filtered
-                  .slice(currentPage * pageSize, (currentPage + 1) * pageSize)
-                  .map(({ prefix, unit, name }) => (
-                    <li className="workspace-actions" key={unit.id || name}>
-                      {!unit.retired ? (
-                        <label className="workspace-choice">
-                          <input
-                            type="checkbox"
-                            aria-label={`Select ${name}`}
-                            disabled={action.working || stale}
-                            checked={selectedRows.includes(name)}
-                            onChange={(e) =>
-                              setSelectedRows((current) =>
-                                e.target.checked
-                                  ? [...current, name]
-                                  : current.filter((n) => n !== name),
-                              )
-                            }
-                          />
-                          <strong>{name}</strong>
-                        </label>
-                      ) : (
-                        <strong>{name}</strong>
-                      )}
-                      {unit.retired ? (
-                        <>
-                          <span>Retired</span>
-                          <button
-                            type="button"
-                            className="button button--secondary"
-                            aria-label={`Restore ${name}`}
-                            disabled={action.working || stale}
-                            onClick={() => restore(prefix, unit.portion)}
-                          >
-                            Restore
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className="button button--secondary"
-                            aria-label={`Edit ${name}`}
-                            disabled={action.working || stale}
-                            onClick={() =>
-                              setEditing({
-                                prefix,
-                                suffix: unit.portion,
-                                value: unit.portion,
-                              })
-                            }
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="button button--secondary"
-                            aria-label={`Remove ${name}`}
-                            disabled={action.working || stale}
-                            onClick={() => remove([name])}
-                          >
-                            Remove
-                          </button>
-                        </>
-                      )}
-                      {editing?.prefix === prefix &&
-                        editing.suffix === unit.portion && (
-                          <div className="workspace-form">
-                            <label className="workspace-field">
-                              Unit suffix
-                              <input
-                                className="workspace-input"
-                                value={editing.value}
-                                maxLength={32}
-                                onChange={(e) =>
-                                  setEditing({
-                                    ...editing,
-                                    value: e.target.value,
-                                  })
-                                }
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              className="button button--secondary"
-                              disabled={action.working || stale}
-                              onClick={correctSuffix}
-                            >
-                              Apply correction
-                            </button>
-                          </div>
-                        )}
-                    </li>
-                  ))}
-              </ul>
-              {filtered.length > pageSize && (
-                <div className="workspace-actions">
-                  <button
-                    type="button"
-                    className="button button--secondary"
-                    disabled={currentPage === 0}
-                    onClick={() => setPage(currentPage - 1)}
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    {currentPage * pageSize + 1}–
-                    {Math.min((currentPage + 1) * pageSize, filtered.length)} of{" "}
-                    {filtered.length}
-                  </span>
-                  <button
-                    type="button"
-                    className="button button--secondary"
-                    disabled={(currentPage + 1) * pageSize >= filtered.length}
-                    onClick={() => setPage(currentPage + 1)}
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-              {Boolean(directory.excluded?.length) && (
-                <details>
-                  <summary>
-                    Excluded unit names ({directory.excluded?.length})
-                  </summary>
-                  <ul className="workspace-list">
-                    {directory.excluded?.map((pair) => (
-                      <li className="workspace-actions" key={pairName(pair)}>
-                        {pairName(pair)}
-                        <button
-                          type="button"
-                          className="button button--secondary"
-                          onClick={() => restore(pair.prefix, pair.suffix)}
-                        >
-                          Restore {pairName(pair)}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
                 </details>
               )}
             </section>
@@ -919,32 +974,49 @@ export function UnitDirectoryEditor({
               ))}
             </section>
           )}
-          {error && <p role="alert">{error}</p>}
-          {layout && (
-            <div className="workspace-actions">
-              <button
-                type="button"
-                className="button button--primary"
-                disabled={
-                  !draft ||
-                  stale ||
-                  action.working ||
-                  !directory.premises.length ||
-                  !!resource.error
-                }
-                onClick={publish}
-              >
-                Publish units
-              </button>
+          {error && !editing && <p role="alert">{error}</p>}
+          {layout && !showGeneration && (draft || selectedCount > 0) && (
+            <div className="unit-review-publish workspace-actions" role="group" aria-label="Unit list actions">
+              {selectedCount > 0 ? (
+                <>
+                  <button type="button" className="button button--primary" disabled={action.working || stale}
+                    onClick={() => remove(new Set(selected.map((row) => row.name)))}>
+                    Remove selected ({selectedCount})
+                  </button>
+                  {selectedCount === 1 && (
+                    <button type="button" className="button button--secondary" disabled={action.working || stale}
+                      onClick={() => {
+                        const row = selected[0];
+                        setEditing({ prefix: row.prefix, suffix: row.unit.portion, value: row.unit.portion });
+                      }}>Edit selected unit</button>
+                  )}
+                  <button type="button" className="button button--secondary" onClick={clearSelection}>Clear selection</button>
+                </>
+              ) : (
+                <>
+                  <span>{activeCount} units to publish</span>
+                  {!!lastRemoval.length && (
+                    <button type="button" className="button button--secondary" disabled={action.working || stale}
+                      onClick={() => restoreMany(lastRemoval)}>Undo removal ({lastRemoval.length})</button>
+                  )}
+                </>
+              )}
               {draft && (
-                <button
-                  type="button"
-                  className="button button--secondary"
-                  onClick={() => setDraft(undefined)}
-                >
-                  Discard draft
+                <button type="button" className="button button--primary" disabled={!canPublish} onClick={publish}>
+                  Publish units
                 </button>
               )}
+              {draft && !selectedCount && (
+                <button type="button" className="button button--secondary" disabled={action.working}
+                  onClick={discardDraft}>Discard draft</button>
+              )}
+            </div>
+          )}
+          {showGeneration && draft && (
+            <div className="workspace-actions">
+              <button type="button" className="button button--secondary" disabled={action.working} onClick={discardDraft}>
+                Discard draft
+              </button>
             </div>
           )}
           {stale && (

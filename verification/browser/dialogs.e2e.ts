@@ -2,7 +2,6 @@ import type { Locator, Page } from "@playwright/test";
 import { accessibility, capture, expect, expectIconControl, locality, noOverflow, test } from "./fixtures";
 
 const menuProducts = "/api/provider/v1/offering/menu-products";
-const transfers = "/api/v1/operator/providers/zonity-administrators";
 
 async function checkDialog(page: Page, dialog: Locator, primary: Locator) {
   await expect(dialog).toBeVisible();
@@ -209,40 +208,21 @@ for (const size of [{ width: 320, height: 720 }, { width: 1440, height: 900 }]) 
     expect(requests).toEqual(Array(2).fill({ provider_id: "laundry-shop", offering_slug: "laundry", product_id: "wash-and-fold" }));
   });
 
-  test(`operator transfer explains the change and returns focus at ${size.width}px`, async ({ page, arrange }) => {
+  test(`operator captures revocation confirmation at ${size.width}px`, async ({ page, arrange }) => {
     await arrange({ journey: "providers" });
     await page.setViewportSize(size);
     await page.goto("/operator/providers");
     await page.getByRole("button", { name: "Zonity administrators", exact: true }).click();
     await page.getByRole("button", { name: "More Zonities" }).click();
-    const zone = "Ridge Court Apartments and East Courtyard Residences";
-    const opener = page.getByRole("button", { name: `Transfer administrator for ${zone}`, exact: true });
-    const dialog = page.getByRole("dialog", { name: "Transfer administrator", exact: true });
-    const phone = dialog.getByRole("textbox", { name: "New administrator mobile number" });
-    const transfer = dialog.getByRole("button", { name: "Transfer administrator", exact: true });
-    let writes = 0;
-    page.on("request", request => {
-      if (request.method() === "PUT" && new URL(request.url()).pathname === transfers) writes++;
-    });
-    await opener.press("Enter");
-    await expect(phone).toBeFocused();
-    await expect(dialog).toHaveAccessibleDescription(new RegExp(`${zone}.*will lose access to Ridge Court Administration`));
-    await checkDialog(page, dialog, transfer);
-    await phone.fill("2025550101");
-    await transfer.click();
-    await expect(phone).toBeFocused();
-    await expect(dialog.getByRole("alert")).toContainText("Enter + followed by the country code");
-    await capture(page, `operator-transfer-dialog-${size.width}`);
-    if (process.env.UI_COMPARE && size.width === 320) await expect(page).toHaveScreenshot("operator-transfer-dialog-320.png");
-    await dialog.getByRole("button", { name: "Close", exact: true }).click();
-    await checkFocusReturn(dialog, opener);
-
-    await opener.click();
-    await expect(phone).toBeFocused();
-    await expect(phone).toHaveValue("");
-    await page.keyboard.press("Escape");
-    await checkFocusReturn(dialog, opener);
-    expect(writes).toBe(0);
+    await page.getByRole("combobox", { name: "Zonity", exact: true }).selectOption({label:"Ridge Court Apartments and East Courtyard Residences"});
+    const remove=page.getByRole("button",{name:"Remove access"});
+    page.once("dialog",dialog=>dialog.dismiss());
+    await remove.click();
+    await expect(remove).toBeVisible();
+    page.once("dialog",dialog=>dialog.accept());
+    await remove.click();
+    await expect(page.getByText("No active Admin. Operator controls remain available.")).toBeVisible();
+    await noOverflow(page);
   });
 }
 
@@ -276,7 +256,7 @@ for (const viewport of [{ width: 320, height: 720 }, { width: 1440, height: 900 
   test(`members select and retain the complete unit name at ${viewport.width}px`, async ({ page, arrange }) => {
     await arrange();
     await page.setViewportSize(viewport);
-    const unit = { id: "unit-001", name: "SB-001" };
+    const unit = { id: "unit-001", name: "SB-001", prefix:"SB" };
     let selected: typeof unit | undefined;
     let failedRead = false;
     await page.route("**/api/app/v1/onboarding/memberships", route => route.fulfill({ json: { memberships: [
@@ -290,11 +270,15 @@ for (const viewport of [{ width: 320, height: 720 }, { width: 1440, height: 900 
         selected = unit;
         return route.fulfill({ json: selected });
       }
+      if (route.request().method() === "POST") {
+        expect(route.request().postDataJSON()).toEqual({prefix:"SB",suffix:"002"});
+        return route.fulfill({json:{reported:true}});
+      }
       if (!failedRead) {
         failedRead = true;
         return route.fulfill({ status: 503, json: { detail: "The unit directory is unavailable." } });
       }
-      return route.fulfill({ json: { units: [unit, { id: "other-001", name: "Maple-001" }], selected } });
+      return route.fulfill({ json: { units: [unit, { id: "other-001", name: "Maple-001", prefix:"Maple" }], prefixes:["SB","Maple"],suffix_format:"numeric",total:2,selected } });
     });
 
     await page.goto("/app/memberships");
@@ -305,6 +289,13 @@ for (const viewport of [{ width: 320, height: 720 }, { width: 1440, height: 900 
     await expect(dialog.getByRole("group", { name: "Units" })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "001", exact: true })).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Maple-001", exact: true })).toBeVisible();
+    await dialog.getByRole("button",{name:"Report a missing unit"}).click();
+    await dialog.getByLabel("Choose unit prefix").selectOption("SB");
+    await dialog.getByRole("textbox",{name:"Unit suffix"}).fill("2");
+    await expect(dialog.getByText("SB-002",{exact:true})).toBeVisible();
+    await dialog.getByRole("button",{name:"Submit missing unit"}).click();
+    await expect(dialog.getByText(/Missing unit reported for review/)).toBeVisible();
+    await expect(dialog.getByRole("button",{name:"SB-002",exact:true})).toHaveCount(0);
     const tile = dialog.getByRole("button", { name: "SB-001", exact: true });
     await expect(tile).toHaveCSS("min-block-size", "44px");
     await tile.click();

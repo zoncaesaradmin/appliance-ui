@@ -1,3 +1,4 @@
+import { ProviderPaymentsPage } from "../workspaces/payments/Payments";
 import { useState } from "react";
 import { ActionFeedback, ResourceState } from "../platform/components/AsyncFeedback";
 import { WorkspacePageHeading } from "../platform/components/WorkspacePageHeading";
@@ -14,6 +15,8 @@ const sections = [
 ];
 
 export function OperatorZonitiesPage({ pathname }: { pathname: string }) {
+  const query = new URLSearchParams(window.location.search);
+  if (pathname === "/operator/zonities/collections" && query.get("zonity_id")) return <ProviderPaymentsPage operator zonity={query.get("zonity_id")!} contextID={query.get("context_id") ?? undefined} canManage />;
   return <section className="workspace-page">
     <WorkspacePageHeading title="Zonities" />
     <WorkspaceNavigation label="Zonity settings" placement="inline" pathname={pathname} destinations={sections} />
@@ -22,7 +25,7 @@ export function OperatorZonitiesPage({ pathname }: { pathname: string }) {
 }
 
 function OperatorUnits() {
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(() => new URLSearchParams(window.location.search).get("zonity_id") ?? "");
   const zonities = useResource(signal => operatorClient.listZonityAdministrators("", 0, signal), { key: ["operator", "unit-zonities"] });
   const pageAction = useAction();
   const next = zonities.data?.next_offset;

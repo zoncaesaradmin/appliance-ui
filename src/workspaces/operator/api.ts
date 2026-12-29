@@ -23,6 +23,10 @@ export function createOperatorClient(baseURL = "") {
       const query = new URLSearchParams({ q: term, offset: String(offset) });
       return request<OperatorZonityAdministratorPage>(`/providers/zonity-administrators?${query}`, { signal });
     },
+    getOfficeTeam: (zonity: string, signal?: AbortSignal) => request<components["schemas"]["OperatorOfficeView"]>(
+      `/providers/zonity-office?${new URLSearchParams({ zonity_id: zonity })}`, { signal }),
+    manageOfficeTeam: (zonity: string, body: components["schemas"]["OperatorOfficeAction"]) => request<components["schemas"]["OperatorOfficeView"]>(
+      `/providers/zonity-office?${new URLSearchParams({ zonity_id: zonity })}`, { method: "POST", body }),
     assignZonityAdministrator: (body: AssignZonityAdministrator) => request<OperatorZonityAdministrator>(
       "/providers/zonity-administrators", { method: "PUT", body }),
     listOfferingCatalog: (signal?: AbortSignal) => collectPages(async (cursor) => {

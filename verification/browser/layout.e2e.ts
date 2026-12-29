@@ -56,55 +56,12 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
     await page.getByRole("button", { name: `${business} account` }).click();
     await page.getByRole("link", { name: "Profile", exact: true }).click();
     await checkFrame(page, "Profile");
-    await expect(page.getByRole("button", { name: "Set up Zonity Admin Team" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Set up Zonity Admin Team" })).toHaveCount(0);
     await expect(page.locator("main .workspace-form")).toHaveCSS("width", viewport.width === 320 ? "280px" : "640px");
     await accessibility(page);
     await capture(page, `provider-profile-layout-${viewport.width}`);
 
-    let membership: "none" | "non-resident" | "resident" = "none";
-    const managed = { id: "greenwood", name: "Greenwood Residency" };
-    const internalProfile = { id: "greenwood-administration", provider_type: "internal", name: "Greenwood Residency Administration", active: true, managed_zonities: [managed] };
-    await page.route(url => url.pathname === "/api/provider/v1/provider/eligible-zonities", route => {
-      expect(new URL(route.request().url()).search).toBe("");
-      return route.fulfill({ json: { zonities: membership === "resident" ? [managed] : [], has_active_membership: membership !== "none" } });
-    });
-    await page.route(url => url.pathname === "/api/provider/v1/provider/providers", async route => {
-      expect(route.request().method()).toBe("POST");
-      expect(route.request().postDataJSON()).toEqual({ provider_type: "internal", zonity_id: managed.id });
-      await route.fulfill({ status: 201, json: internalProfile });
-    });
-    await page.route(url => url.pathname === "/api/provider/v1/provider/me" && url.searchParams.get("provider_id") === internalProfile.id, route => route.fulfill({
-      json: { user_id: "fixture-staff", providers: [internalProfile], selected_provider_id: internalProfile.id, role: "provider-admin" },
-    }));
-    await page.getByRole("button", { name: "Set up Zonity Admin Team" }).click();
-    await expect(page.getByRole("combobox", { name: "Work type" })).toHaveValue("internal");
-    const join = page.getByRole("link", { name: "Find and join a Zonity (new tab)" });
-    await expect(join).toHaveAttribute("href", "/app/discover");
-    await expect(page.getByRole("button", { name: /current location|choose on map/i })).toHaveCount(0);
-    const request = page.getByRole("button", { name: "Request to manage" });
-    const checkAgain = page.getByRole("button", { name: "Check again" });
-    await expect(request).toBeDisabled();
-    await checkAgain.evaluate(button => button.scrollIntoView({ block: "center" }));
-    await expect(checkAgain).toBeInViewport({ ratio: 1 });
-    await noOverflow(page);
-    await accessibility(page);
-    await capture(page, `provider-internal-zonity-empty-${viewport.width}`);
-    membership = "non-resident";
-    await checkAgain.click();
-    await expect(page.getByText(/you need an active Resident membership/)).toBeVisible();
-    await expect(request).toBeDisabled();
-    membership = "resident";
-    await checkAgain.click();
-    await expect(join).toHaveCount(0);
-    await expect(page.getByText(`You are a resident of ${managed.name}.`)).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Zonity where you are a resident" })).toHaveCount(0);
-    await expect(checkAgain).toBeFocused();
-    await expect(request).toBeEnabled();
-    await noOverflow(page);
-    await accessibility(page);
-    await capture(page, `provider-internal-zonity-matched-${viewport.width}`);
-    await request.click();
-    await expect(page.getByRole("definition").filter({ hasText: "Zonity Admin Team" })).toBeVisible();
+
   });
 
   test(`Zonity Admin Team profile keeps the role visible at ${viewport.width}px`, async ({ page, arrange }) => {
@@ -255,6 +212,7 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
     const otherZone = { id: "156e69f4-7f43-4de2-858c-2899b92799f9", name: "Terrace Commons", role: "staff" };
     let authenticated = false;
     let enrolled = false;
+    let pending = false;
     let multipleAssignments = false;
     let attempts = 0;
     let directoryWrites = 0;
@@ -279,21 +237,25 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
     await page.route("**/api/provider/v1/office", route => route.fulfill({
       json: {
         work_type: enrolled ? "office" : "", eligible_zonities: enrolled ? [] : [zone], has_active_membership: true,
-        zonities: enrolled ? [{ ...zone, role: "admin" }, ...(multipleAssignments ? [otherZone] : [])] : [], apps: ["bills"]
+        zonities: enrolled ? [{ ...zone, role: "admin" }, ...(multipleAssignments ? [otherZone] : [])] : [], apps: ["bills"], requests: pending ? [{id:"appointment",zonity_id:zone.id,status:enrolled?"approved":"pending",role:"admin"}] : []
       }
     }));
     await page.route("**/api/provider/v1/office/setup", route => {
       expect(route.request().postDataJSON()).toEqual({ zonity_id: zone.id });
       if (++attempts === 1) return route.fulfill({ status: 503, json: { detail: "Work access is unavailable." } });
-      enrolled = true;
-      return route.fulfill({ json: { status: "approved" } });
+      pending = true;
+      return route.fulfill({ json: { status: "pending" } });
     });
     await page.route("**/api/provider/v1/office/unit-directory?*", route => {
       expect(new URL(route.request().url()).searchParams.get("zonity_id")).toBe(zone.id);
       if (route.request().method() === "PATCH") {
-        expect(route.request().postDataJSON()).toEqual({ revision: 0, layout: "apartment", premises: [
-          { code: "", units: [{ portion: "001" }, { portion: "002" }] }
-        ] });
+        const draft = route.request().postDataJSON();
+        if (draft.preview) {
+          expect(draft.generate.prefixes).toEqual(["SB"]);
+          expect(draft.generate.suffix_ranges).toEqual([{from:"001",to:"002"}]);
+          return route.fulfill({json:{revision:0,layout:"apartment",suffix_format:"numeric",rules:[draft.generate],premises:[{code:"SB",units:[{portion:"001"},{portion:"002"}]}]}});
+        }
+        expect(draft.premises).toEqual([{code:"SB",units:[{portion:"001"},{portion:"002"}]}]);
         directoryWrites++;
       }
       return route.fulfill({ json: directoryWrites ? publishedDirectory : { revision: 0, layout: "", premises: [] } });
@@ -326,22 +288,25 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
     await setup.click();
     await expect(page.getByRole("alert")).toHaveText("Work access is unavailable.");
     await setup.click();
+    await expect(page.getByRole("button", { name: "Request pending" })).toBeDisabled();
+    await expect(page.getByRole("link", { name: "Bills" })).toHaveCount(0);
+    enrolled = true;
+    await page.getByRole("button", { name: "Refresh status" }).click();
     await expect(page.getByRole("link", { name: "Bills" })).toHaveAttribute("href", `/provider/mini-apps/bills/?zonity_id=${zone.id}`);
     const editor = page.getByRole("region", { name: "Units" });
     await editor.getByRole("combobox", { name: "Layout" }).selectOption("apartment");
-    const batch = editor.getByRole("textbox", { name: "New unit codes, one per line" });
-    const add = editor.getByRole("button", { name: "Add to list" });
-    const publish = editor.getByRole("button", { name: "Publish units" });
-    await batch.fill("001");
-    await add.click();
-    await batch.fill("002");
-    await publish.click();
-    await expect(batch).toBeFocused();
+    await editor.getByRole("button",{name:"Use single building (SB)"}).click();
+    await editor.getByText("Repeat suffixes on floors",{exact:true}).click();
+    await editor.getByRole("textbox",{name:"First floor"}).fill("0");
+    await editor.getByRole("textbox",{name:"Last floor"}).fill("0");
+    await editor.getByRole("textbox",{name:"Last unit on floor"}).fill("2");
+    await editor.getByRole("button",{name:"Add floor ranges"}).click();
+    const publish=editor.getByRole("button",{name:"Publish units"});
+    await editor.getByRole("button",{name:"Generate preview"}).click();
+    await expect(editor.getByText(/1 prefix · 2 active units/)).toBeVisible();
     expect(directoryWrites).toBe(0);
-    await add.click();
     await publish.click();
     await expect(editor.getByText("Units published.")).toBeVisible();
-    await editor.getByRole("button", { name: "Review list (2)" }).click();
     await expect(editor.getByText("SB-001", { exact: true })).toBeVisible();
     await expect(editor.getByText("SB-002", { exact: true })).toBeVisible();
     await noOverflow(page);

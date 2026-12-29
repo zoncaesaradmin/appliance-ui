@@ -2795,7 +2795,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Request auto-approved appointment as the first Admin of the Zonity Admin Team
+         * Request operator approval for an Admin appointment
          * @description Requires active Resident membership in the selected Zonity for the signed-in identity.
          */
         post: operations["setUpZonityOffice"];
@@ -2848,6 +2848,76 @@ export interface paths {
         };
         /** Recheck the signed Admin Team app grant and return capabilities for one Zonity */
         get: operations["getOfficeAppContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operator/providers/zonity-office": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the Admin Team and pending requests for an owned Zonity */
+        get: operations["getOperatorZonityOffice"];
+        put?: never;
+        /** Approve, reject, appoint or revoke a Zonity Admin Team grant */
+        post: operations["manageOperatorZonityOffice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/provider-zonities/operator-office": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the owned Zonity Admin Team for the authenticated operator service */
+        get: operations["getInternalOperatorOffice"];
+        put?: never;
+        /** Apply an operator-owned Admin Team decision */
+        post: operations["manageInternalOperatorOffice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/provider-zonities/operator-app-grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bind an authenticated operator to an owned Zonity and installed office app */
+        post: operations["mintOperatorOfficeAppGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/operator-office-app-auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authorize the ingress request after operator ForwardAuth */
+        get: operations["authorizeOperatorOfficeApp"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3844,7 +3914,7 @@ export interface paths {
         };
         get: operations["listProviderProfiles"];
         put?: never;
-        /** @description Creates an external provider profile by default. For internal setup, an active Resident member of an unclaimed Zonity in the provider's operator account can request to manage it. The request is auto-approved and the name is generated from the Zonity. An active Resident who is the provider administrator can retry the same claim. */
+        /** @description Creates an external provider profile by default. An active Resident who already administers a legacy internal provider may resolve that existing profile using its Zonity. New Zonity Admin appointments require operator approval through the Admin Team workflow. */
         post: operations["createProviderProfile"];
         delete?: never;
         options?: never;
@@ -4244,7 +4314,8 @@ export interface paths {
         get: operations["getMemberUnitDirectory"];
         /** Save a selection from the Zonity unit directory */
         put: operations["selectMemberUnit"];
-        post?: never;
+        /** Report a missing unit or find an existing active unit */
+        post: operations["reportMissingMemberUnit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5705,6 +5776,42 @@ export interface components {
             radius_km?: number;
             total: number;
         };
+        OfficeAppointmentRequest: {
+            id: string;
+            zonity_id: components["schemas"]["ProviderSetupZonityID"];
+            user_id: string;
+            phone?: string;
+            zonity_name?: string;
+            /** @enum {string} */
+            role: "admin" | "staff";
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "revoked";
+            /** Format: date-time */
+            requested_at: string;
+            /** @enum {string} */
+            requester_audience: "member" | "office" | "operator";
+        };
+        OperatorOfficeView: {
+            zonity: components["schemas"]["ManagedProviderZonity"];
+            members: {
+                user_id: string;
+                phone: string;
+                /** @enum {string} */
+                role: "admin" | "staff";
+                eligible: boolean;
+            }[];
+            requests: components["schemas"]["OfficeAppointmentRequest"][];
+            apps: string[];
+        };
+        OperatorOfficeAction: {
+            /** @enum {string} */
+            action: "approve" | "reject" | "appoint" | "revoke";
+            request_id?: string;
+            phone?: string;
+            /** @enum {string} */
+            role?: "admin" | "staff";
+            user_id?: string;
+        };
         ZonityAdministratorPhone: string;
         ZonityAdministratorRevision: string;
         OperatorZonityAdministrator: {
@@ -5995,6 +6102,18 @@ export interface components {
         ZonityUnitDirectory: {
             revision: number;
             layout: components["schemas"]["UnitDirectoryLayout"];
+            /**
+             * @description Numeric suffixes follow a minimum three digit convention; local preserves exact identifiers.
+             * @enum {string}
+             */
+            suffix_format?: "numeric" | "local";
+            /** @description Validate and return a draft without publishing. */
+            preview?: boolean;
+            generate?: components["schemas"]["UnitGenerationRule"];
+            rules?: components["schemas"]["UnitGenerationRule"][];
+            excluded_prefixes?: string[];
+            excluded?: components["schemas"]["UnitNamePair"][];
+            readonly reports?: components["schemas"]["UnitMissingReport"][];
             premises: {
                 /** @description Omit for a new building or plot. */
                 id?: string;
@@ -6011,6 +6130,33 @@ export interface components {
                 }[];
             }[];
         };
+        UnitNamePair: {
+            prefix: string;
+            suffix: string;
+        };
+        UnitNumberRange: {
+            from: string;
+            to: string;
+            /** @description Optional text before a generated prefix. */
+            text?: string;
+        };
+        UnitGenerationRule: {
+            all_prefixes?: boolean;
+            prefixes?: string[];
+            prefix_ranges?: components["schemas"]["UnitNumberRange"][];
+            suffix_ranges?: components["schemas"]["UnitNumberRange"][];
+            suffixes?: string[];
+        };
+        UnitMissingReport: {
+            id: string;
+            prefix: string;
+            suffix: string;
+            name: string;
+        };
+        MemberUnitReportResult: {
+            reported: boolean;
+            unit?: components["schemas"]["MemberUnitChoice"];
+        };
         MemberUnitChoice: {
             id: string;
             /**
@@ -6019,9 +6165,15 @@ export interface components {
              */
             name: string;
             retired?: boolean;
+            prefix?: string;
         };
         MemberUnitDirectory: {
             selected?: components["schemas"]["MemberUnitChoice"];
+            prefixes?: string[];
+            /** @enum {string} */
+            suffix_format?: "numeric" | "local";
+            total?: number;
+            next_offset?: number;
             units: components["schemas"]["MemberUnitChoice"][];
         };
         MemberUnitSelection: {
@@ -6376,7 +6528,7 @@ export interface components {
                 };
             };
         };
-        /** @description The request was approved and its assignment persisted. */
+        /** @description The appointment request is pending operator approval or the active assignment is approved. */
         OfficeApproval: {
             headers: {
                 [name: string]: unknown;
@@ -6384,7 +6536,7 @@ export interface components {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    status: "approved";
+                    status: "pending" | "approved";
                 };
             };
         };
@@ -13505,6 +13657,7 @@ export interface operations {
                         }[];
                         eligible_zonities: components["schemas"]["ManagedProviderZonity"][];
                         apps: string[];
+                        requests?: components["schemas"]["OfficeAppointmentRequest"][];
                     };
                 };
             };
@@ -13632,7 +13785,7 @@ export interface operations {
                         account: string;
                         user: string;
                         /** @enum {string} */
-                        method: "GET" | "POST" | "PATCH";
+                        method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
                         zonity: components["schemas"]["ManagedProviderZonity"];
                         permissions: ("office.app.use" | "office.app.manage" | "office.roster.read")[];
                         roster?: {
@@ -13649,6 +13802,197 @@ export interface operations {
             404: components["responses"]["OfficeFailure"];
             409: components["responses"]["OfficeFailure"];
             503: components["responses"]["OfficeFailure"];
+        };
+    };
+    getOperatorZonityOffice: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current Zonity Admin Team and requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorOfficeView"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            422: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    manageOperatorZonityOffice: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorOfficeAction"];
+            };
+        };
+        responses: {
+            /** @description Current Zonity Admin Team and requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorOfficeView"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            422: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    getInternalOperatorOffice: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+                operator_account_id: string;
+                actor_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current Zonity Admin Team and requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorOfficeView"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            422: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    manageInternalOperatorOffice: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+                operator_account_id: string;
+                actor_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorOfficeAction"];
+            };
+        };
+        responses: {
+            /** @description Current Zonity Admin Team and requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorOfficeView"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            422: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    mintOperatorOfficeAppGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    account: string;
+                    actor: string;
+                    zonity_id: components["schemas"]["ProviderSetupZonityID"];
+                    app: string;
+                    /** @enum {string} */
+                    method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+                };
+            };
+        };
+        responses: {
+            /** @description A short-lived operator-office grant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        grant: string;
+                    };
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            405: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    authorizeOperatorOfficeApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped operator-office grant in the response header. */
+            200: {
+                headers: {
+                    "X-Zonapp-Provider-Grant"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["OfficeFailure"];
         };
     };
     listOperatorZonityAdministrators: {
@@ -19865,6 +20209,10 @@ export interface operations {
         parameters: {
             query: {
                 zonity_id: components["parameters"]["UnitDirectoryZonity"];
+                q?: string;
+                prefix?: string;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -19913,6 +20261,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberUnitChoice"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    reportMissingMemberUnit: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+            };
+            header: {
+                /** @description Must exactly equal the configured origin for this audience. */
+                Origin: components["parameters"]["ApplicationOrigin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitNamePair"];
+            };
+        };
+        responses: {
+            /** @description Existing unit or deduplicated report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberUnitReportResult"];
                 };
             };
             400: components["responses"]["OfficeFailure"];

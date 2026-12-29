@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { requestWithSession, requestBlobWithSession } from "../../platform/api/session";
 import { requestJSON } from "../../platform/api/transport";
 import { useAction, useResource } from "../../platform/useResource";
 import {
@@ -65,10 +66,11 @@ const money = (minor: number) =>
   );
 const amountMinor = (raw: string) =>
   /^\d+(?:\.\d{1,2})?$/.test(raw) ? Math.round(Number(raw) * 100) : 0;
+const isOperator = (path: string) => path.startsWith("/api/v1/operator/zonity-apps/");
 const get = <T,>(path: string, signal?: AbortSignal) =>
-  requestJSON<T>("", path, { credentials: "same-origin", signal });
+  (isOperator(path) ? requestWithSession<T> : requestJSON<T>)("", path, { credentials: "same-origin", signal });
 const post = <T,>(path: string, body: unknown) =>
-  requestJSON<T>("", path, {
+  (isOperator(path) ? requestWithSession<T> : requestJSON<T>)("", path, {
     method: "POST",
     credentials: "same-origin",
     body,
@@ -492,9 +494,11 @@ export function ProviderPaymentsPage({
   zonity,
   contextID,
   canManage,
+  operator = false,
 }: {
   provider?: string;
   zonity?: string;
+  operator?: boolean;
   contextID?: string;
   canManage: boolean;
 }) {
@@ -502,19 +506,19 @@ export function ProviderPaymentsPage({
     zonity ? { zonity_id: zonity } : { provider_id: provider || "" },
   );
   const base = (path: string) =>
-    `${zonity ? "/api/provider/v1/applications/bills/payments/" : "/api/provider/v1/offering/payments/"}${path}?${query}`;
+    `${operator ? "/api/v1/operator/zonity-apps/bills/payments/" : zonity ? "/api/provider/v1/applications/bills/payments/" : "/api/provider/v1/offering/payments/"}${path}?${query}`;
   const scope = zonity || provider || "";
   const options = useResource(
     (signal) => get<Option[]>(base("options"), signal),
-    { key: ["provider", scope, "payment-options"] },
+    { key: [operator ? "operator" : "provider", scope, "payment-options"] },
   );
   const contexts = useResource(
     (signal) => get<Payable[]>(base("contexts"), signal),
-    { key: ["provider", scope, "payment-contexts"] },
+    { key: [operator ? "operator" : "provider", scope, "payment-contexts"] },
   );
   const credits = useResource(
     (signal) => get<Credit[]>(base("credits"), signal),
-    { key: ["provider", scope, "payment-credits"] },
+    { key: [operator ? "operator" : "provider", scope, "payment-credits"] },
   );
   const apps = useResource(
     async (signal) =>
@@ -528,7 +532,7 @@ export function ProviderPaymentsPage({
           )
             .filter((a) => a.enabled)
             .map((a) => ({ slug: a.slug, name: a.name })),
-    { key: ["provider", scope, "payment-apps"] },
+    { key: [operator ? "operator" : "provider", scope, "payment-apps"] },
   );
   const [editing, setEditing] = useState<Option>();
   const [selected, setSelected] = useState(contextID || "");
@@ -562,6 +566,7 @@ export function ProviderPaymentsPage({
   return (
     <section className="workspace-page">
       <WorkspacePageHeading title="Collections" />
+      {operator && <a className="button button--secondary" href={`/operator/mini-apps/bills/?${query}`}>Back to Bills</a>}
       <section className="workspace-section">
         <h2>Payment options</h2>
         <ResourceState {...options} label="payment options" />
@@ -744,7 +749,7 @@ function ProviderCollection({
 }) {
   const view = useResource(
     (signal) => get<View>(base(`contexts/${id}`), signal),
-    { key: ["provider", "payment-context", id] },
+    { key: [isOperator(base("")) ? "operator" : "provider", "payment-context", id] },
   );
   const action = useAction();
   const [amount, setAmount] = useState("");
@@ -887,7 +892,16 @@ function ProviderCollection({
                 </p>
               )}
               {r.reference && <p>Reference {r.reference}</p>}
-              {r.has_evidence && (
+              {r.has_evidence && (isOperator(base("")) ?
+                <button className="button button--secondary" disabled={action.working} onClick={() => void action.run(
+                  () => requestBlobWithSession("", `${base(`contexts/${id}/evidence`)}&receipt_id=${r.id}`, {}),
+                  blob => {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url; link.download = "payment-screenshot"; link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }, "Screenshot downloaded."
+                )}>Download payment screenshot</button> :
                 <a
                   href={`${base(`contexts/${id}/evidence`)}&receipt_id=${r.id}`}
                   target="_blank"
@@ -948,7 +962,7 @@ function ProviderCollection({
           <a
             className="button button--secondary"
             href={
-              workspaceApps("provider").find(
+              isOperator(base("")) ? `/operator/mini-apps/${data.context.app}/?${new URLSearchParams({zonity_id: data.context.payee_id})}` : workspaceApps("provider").find(
                 (app) => app.id === data.context.app,
               )?.path
                 ? `${workspaceApps("provider").find((app) => app.id === data.context.app)!.path}?${new URLSearchParams(data.context.payee_kind === "office" ? { zonity_id: data.context.payee_id } : { provider_id: data.context.payee_id })}`

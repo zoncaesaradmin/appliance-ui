@@ -6,7 +6,7 @@ import { stubNativeDialog } from "../test/nativeDialog";
 
 stubNativeDialog();
 
-const api = vi.hoisted(() => ({ listOperatorProviders: vi.fn(), listZonityAdministrators: vi.fn(), assignZonityAdministrator: vi.fn(), listOfferingCatalog: vi.fn(), updateOfferingCatalog: vi.fn(), listOperatorOfferingAccessRequests: vi.fn(), reviewOperatorOfferingAccessRequest: vi.fn() }));
+const api = vi.hoisted(() => ({ listOperatorProviders: vi.fn(), listZonityAdministrators: vi.fn(), getOfficeTeam: vi.fn(), manageOfficeTeam: vi.fn(), listOfferingCatalog: vi.fn(), updateOfferingCatalog: vi.fn(), listOperatorOfferingAccessRequests: vi.fn(), reviewOperatorOfferingAccessRequest: vi.fn() }));
 vi.mock("../workspaces/operator/api", () => ({ operatorClient: api }));
 let element: HTMLDivElement;
 let root: Root;
@@ -118,38 +118,42 @@ it("uses opaque next/previous cursors without prefetching other operator resourc
   expect(api.listOperatorProviders).not.toHaveBeenCalled();
 });
 
-it("assigns and transfers a Zonity administrator using the displayed revision", async () => {
+it("reviews requests and appoints or revokes Zonity team members", async () => {
   const zone = { id: "53efcd7e-c95b-4c5a-a94b-6f7df0b937ae", name: "Terrace Commons" };
-  const created = { ...zone, provider_name: "Terrace Commons Administration", revision: "provider:1" };
+  const view = { zonity: zone, apps: [], members: [], requests: [
+    { id:"request-1",phone:"+19999990001",user_id:"user-1",role:"admin",status:"pending",requester_audience:"member" },
+    { id:"request-2",phone:"+19999990002",user_id:"user-2",role:"admin",status:"pending",requester_audience:"office" }
+  ] };
   api.listZonityAdministrators.mockResolvedValue({ zonities: [{ ...zone, revision: "unassigned" }] });
-  api.assignZonityAdministrator.mockResolvedValueOnce(created).mockResolvedValueOnce({ ...created, revision: "provider:2" });
-
+  api.getOfficeTeam.mockResolvedValue(view);
+  api.manageOfficeTeam.mockImplementation(async (_zone,body) => {
+    const result = {...view, requests: view.requests.filter(r=>r.id!==body.request_id),
+      members:body.action==="revoke"?[]:[{user_id:"user-1",phone:"+19999990001",role:"admin",eligible:true}] };
+    api.getOfficeTeam.mockResolvedValue(result);
+    return result;
+  });
   const click = async (text: string) => {
     const button = [...element.querySelectorAll("button")].find(item => item.textContent === text)!;
     await act(async () => button.click());
   };
-  const enterPhone = async (phone: string) => {
-    const input = element.querySelector<HTMLInputElement>('input[type="tel"]')!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, phone);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
-
   await act(async () => root.render(<OperatorProvidersPage pathname="/operator/providers" />));
-  expect(api.listZonityAdministrators).not.toHaveBeenCalled();
   await click("Zonity administrators");
-  await click("Assign");
-  await enterPhone("+19999990002");
-  await click("Assign administrator");
-  expect(api.assignZonityAdministrator).toHaveBeenNthCalledWith(1, { zonity_id: zone.id, phone: "+19999990002", revision: "unassigned" });
-  expect(element.textContent).toContain("Administrator assigned.");
-
-  await click("Transfer");
-  expect(element.textContent).toContain("The previous primary administrator will lose access");
-  await enterPhone("+19999990003");
-  await click("Transfer administrator");
-  expect(api.assignZonityAdministrator).toHaveBeenNthCalledWith(2, { zonity_id: zone.id, phone: "+19999990003", revision: "provider:1" });
-  expect(element.querySelector('input[type="tel"]')).toBeNull();
-  expect(element.textContent).toContain("Administrator transferred.");
+  const select = element.querySelector("select")!;
+  await act(async()=>{select.value=zone.id;select.dispatchEvent(new Event("change",{bubbles:true}));});
+  expect(element.textContent).toContain("No active Admin");
+  await click("Approve");
+  expect(api.manageOfficeTeam).toHaveBeenLastCalledWith(zone.id,{action:"approve",request_id:"request-1"});
+  await click("Reject");
+  expect(api.manageOfficeTeam).toHaveBeenLastCalledWith(zone.id,{action:"reject",request_id:"request-2"});
+  const input=element.querySelector<HTMLInputElement>('input[type="tel"]')!;
+  await act(async()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(input,"+19999990003");
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  await click("Appoint");
+  expect(api.manageOfficeTeam).toHaveBeenLastCalledWith(zone.id,{action:"appoint",phone:"+19999990003",role:"admin"});
+  const confirm=vi.spyOn(window,"confirm").mockReturnValue(true);
+  await click("Remove access");
+  expect(api.manageOfficeTeam).toHaveBeenLastCalledWith(zone.id,{action:"revoke",user_id:"user-1"});
+  confirm.mockRestore();
 });

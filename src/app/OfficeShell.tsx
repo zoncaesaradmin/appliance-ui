@@ -1,3 +1,4 @@
+import type { components } from "../openapi-types";
 import { ProviderPaymentsPage } from "../workspaces/payments/Payments";
 import { compareZonityNames } from "../platform/components/ZonityPicker";
 import { useState, type ReactNode } from "react";
@@ -22,6 +23,7 @@ type Office = {
   zonities: Assignment[];
   eligible_zonities: Zonity[];
   apps: string[];
+  requests?: components["schemas"]["OfficeAppointmentRequest"][];
   has_active_membership: boolean;
 };
 
@@ -55,10 +57,12 @@ function OfficePage() {
   const eligible = data?.eligible_zonities ?? [];
   const selected = assigned.length === 1 ? assigned[0] : assigned.find(zone => zone.id === selection);
   const candidate = eligible.length === 1 ? eligible[0] : eligible.find(zone => zone.id === setupZone);
+  const pending = (data?.requests ?? []).filter(request => request.status === "pending");
+  const candidatePending = pending.some(request => request.zonity_id === candidate?.id);
   const submit = (path: string, body: object, done: () => void) => {
-    void action.run(() => requestJSON("", endpoint + path, {
+    void action.run(() => requestJSON<{ status: "pending" | "approved" }>("", endpoint + path, {
       method: "POST", credentials: "same-origin", body
-    }), () => { done(); return office.reconcile(); }, "Admin Team access approved.", () => office.retry());
+    }), () => { done(); return office.reconcile(); }, result => result.status === "pending" ? "Appointment requested. Awaiting operator approval." : "Admin Team access approved.", () => office.retry());
   };
 
   if (selected && new URLSearchParams(window.location.search).get("payments") === "1") return <ProviderPaymentsPage key={selected.id} zonity={selected.id} contextID={new URLSearchParams(window.location.search).get("context_id") || undefined} canManage={selected.role === "admin"} />;
@@ -92,10 +96,15 @@ function OfficePage() {
               <option value="staff">Staff</option><option value="admin">Admin</option>
             </select>
           </label>
-          <button className="button button--primary" disabled={action.working}>Add to team</button>
+          <button className="button button--primary" disabled={action.working}>{role === "admin" ? "Request Admin appointment" : "Add to team"}</button>
         </form>}
       </section>}
       {selected?.role === "admin" && <UnitDirectoryEditor key={selected.id} zonity={selected.id} audience="office" />}
+      {!!data.requests?.length && <section className="workspace-resource">
+        <h2>Admin appointment status</h2>
+        {data.requests.map(request => <p key={request.id}>{request.zonity_name ?? [...assigned, ...eligible].find(zone => zone.id === request.zonity_id)?.name ?? "Zonity"} · {request.status === "pending" ? "Awaiting operator approval" : request.status}</p>)}
+        <button className="button button--secondary" onClick={() => void office.retry()} disabled={office.refreshing}>Refresh status</button>
+      </section>}
       {eligible.length > 0 && <form className="workspace-form workspace-resource" onSubmit={event => {
         event.preventDefault();
         if (candidate) submit("/setup", { zonity_id: candidate.id }, () => choose(candidate.id));
@@ -107,9 +116,9 @@ function OfficePage() {
             {[...eligible].sort(compareZonityNames).map(zone => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
           </select>
         </label>}
-        <button className="button button--primary" disabled={action.working || !candidate}>Request Admin access</button>
+        <button className="button button--primary" disabled={action.working || !candidate || candidatePending}>{candidatePending ? "Request pending" : "Request Admin access"}</button>
       </form>}
-      {!assigned.length && !eligible.length && <p>To set up an Admin Team, you need an active Resident membership in a Zonity without a team. To join an existing team, ask an Admin to invite you.</p>}
+      {!assigned.length && !eligible.length && <p>To set up an Admin Team, you need an active Resident membership in a Zonity without an active Admin. To join an existing team, ask an Admin to invite you.</p>}
       {!assigned.length && !data.has_active_membership && <p>
         <a className="workspace-inline-link" href={customerWorkspaceHref("/app/discover")} target="_blank" rel="noreferrer">Find and join a Zonity (new tab)</a>
       </p>}

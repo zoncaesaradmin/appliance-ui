@@ -1,3 +1,4 @@
+import { terraceCommons } from "./operator-provider-fixtures";
 import { capture, expect, test } from "./fixtures";
 
 test("capture operator outreach", async ({ page, arrange }) => {
@@ -18,8 +19,8 @@ test("capture operator providers", async ({ page, arrange }) => {
     await expect(page.getByText("Greenwood Laundry", { exact: true })).toBeVisible();
     await capture(page, `operator-providers-${size.width}`);
     await page.getByRole("button", { name: "Zonity administrators", exact: true }).click();
-    await page.getByRole("button", { name: "Assign administrator for Terrace Commons" }).click();
-    await expect(page.getByRole("textbox", { name: "Administrator mobile number" })).toBeVisible();
+    await page.getByRole("combobox", { name: "Zonity", exact: true }).selectOption(terraceCommons.id);
+    await expect(page.getByRole("textbox", { name: "Verified mobile number with country code" })).toBeVisible();
     await capture(page, `operator-assign-${size.width}`);
   }
 });

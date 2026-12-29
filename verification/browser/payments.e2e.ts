@@ -99,3 +99,40 @@ test("a single UPI account offers a reusable QR and optional screenshot reportin
   await page.getByRole("button", { name: "Submit payment details" }).click();
   await expect(page.getByText(/Awaiting confirmation/).first()).toBeVisible();
 });
+
+test("operator manages a Zonity collection using the operator session and actual actor", async ({ page, arrange }) => {
+  await arrange({ journey: "providers", fullOperatorNavigation: true });
+  await page.setViewportSize({ width: 360, height: 800 });
+  const zonity = "53efcd7e-c95b-4c5a-a94b-6f7df0b937ae";
+  const bill = { ...context, payee_kind: "office", payee_id: zonity, app: "bills", purpose: "Maintenance bill" };
+  const receipt = { ...started, state: "reported", has_evidence: true, reference: "012345678901" };
+  let saved = receipt;
+  let due = bill.due_minor;
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jA2sAAAAASUVORK5CYII=", "base64");
+  await page.route("**/api/v1/operator/zonity-apps/bills/payments/**", async route => {
+    const url = new URL(route.request().url());
+    expect(url.searchParams.get("zonity_id")).toBe(zonity);
+    expect(route.request().headers().authorization).toBe("Bearer browser-test");
+    if (url.pathname.endsWith("/options")) return route.fulfill({ json: [{ ...option, apps: ["bills"] }] });
+    if (url.pathname.endsWith("/credits")) return route.fulfill({ json: [] });
+    if (url.pathname.endsWith("/contexts")) return route.fulfill({ json: [{ ...bill, due_minor: due }] });
+    if (url.pathname.endsWith("/evidence")) return route.fulfill({ contentType: "image/png", body: png });
+    if (url.pathname.endsWith("/confirm")) {
+      expect(route.request().postDataJSON()).toEqual({receipt_id: receipt.id});
+      saved = { ...receipt, state: "confirmed", ...{ confirmed_by: "fixture-operator", confirmation: "provider", confirmed_at: "2026-12-10T00:00:00Z" } };
+      due = 0;
+      return route.fulfill({ json: saved });
+    }
+    return route.fulfill({ json: { context: { ...bill, due_minor: due }, options: [{ ...option, apps: ["bills"] }], receipts: [saved] } });
+  });
+  await page.goto(`/operator/zonities/collections?zonity_id=${zonity}&context_id=payment-context`);
+  await expect(page.getByRole("heading",{name:"Collections"})).toBeVisible();
+  await expect(page.getByRole("link",{name:/Back to/})).toHaveAttribute("href",`/operator/mini-apps/bills/?zonity_id=${zonity}`);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button",{name:"Download payment screenshot"}).click();
+  expect((await download).suggestedFilename()).toBe("payment-screenshot.png");
+  await page.getByRole("button",{name:"Confirm received"}).click();
+  await expect(page.getByText(/Confirmed provider · fixture-operator/)).toBeVisible();
+  await noOverflow(page);
+  await accessibility(page);
+});

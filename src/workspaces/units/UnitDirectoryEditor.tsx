@@ -22,15 +22,11 @@ const sortNames = new Intl.Collator("en", {
 });
 const pairName = (pair: Pair) => `${pair.prefix}-${pair.suffix}`;
 const same = (a: string, b: string) => a.toUpperCase() === b.toUpperCase();
-const codes = (value: string) =>
-  value
-    .split(/[,\n]+/)
-    .map((item) => item.trim())
-    .filter(Boolean);
 const enteredRanges = (ranges: Range[]) =>
   ranges
-    .filter((r) => r.from.trim() || r.to.trim() || r.text?.trim())
-    .map((r) => ({ ...r, from: r.from.trim(), to: r.to.trim() }));
+    .filter((r) => r.from.trim() || r.to.trim())
+    .map(({ from, to }) => ({ from: from.trim(), to: to.trim() }));
+const singleRange = (value: string): Range => ({ from: value, to: value });
 function suffixName(value: string, format: Directory["suffix_format"]) {
   const text = value.trim();
   if (format === "numeric" && /^\d+$/.test(text))
@@ -80,25 +76,13 @@ function RangeEditor({
       <legend>{title}</legend>
       {ranges.map((range, index) => (
         <div className="workspace-resource workspace-form" key={index}>
-          {prefix && (
-            <label className="workspace-field">
-              Text before number (optional)
-              <input
-                className="workspace-input"
-                value={range.text || ""}
-                maxLength={64}
-                placeholder="T"
-                onChange={(e) => update(index, { text: e.target.value })}
-              />
-            </label>
-          )}
           <div className="workspace-actions">
             <label className="workspace-field">
               From
               <input
                 className="workspace-input"
-                inputMode="numeric"
-                maxLength={32}
+                inputMode={prefix ? "text" : "numeric"}
+                maxLength={prefix ? 64 : 32}
                 value={range.from}
                 onChange={(e) => update(index, { from: e.target.value })}
               />
@@ -107,19 +91,12 @@ function RangeEditor({
               To
               <input
                 className="workspace-input"
-                inputMode="numeric"
-                maxLength={32}
+                inputMode={prefix ? "text" : "numeric"}
+                maxLength={prefix ? 64 : 32}
                 value={range.to}
                 onChange={(e) => update(index, { to: e.target.value })}
               />
             </label>
-            <button
-              type="button"
-              className="button button--secondary"
-              onClick={() => change(ranges.filter((_, i) => i !== index))}
-            >
-              Remove range
-            </button>
           </div>
         </div>
       ))}
@@ -245,11 +222,9 @@ export function UnitDirectoryEditor({
   });
   const action = useAction();
   const [draft, setDraft] = useState<Directory>();
-  const [prefixInput, setPrefixInput] = useState("");
   const [prefixRanges, setPrefixRanges] = useState<Range[]>([]);
   const [allPrefixes, setAllPrefixes] = useState(false);
   const [suffixRanges, setSuffixRanges] = useState<Range[]>([]);
-  const [suffixInput, setSuffixInput] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [showInactive, setShowInactive] = useState(false);
@@ -280,11 +255,12 @@ export function UnitDirectoryEditor({
   const layout = directory?.layout;
   const stale = !!draft && !!saved && draft.revision !== saved.revision;
   useEffect(() => {
+    setAllPrefixes(false);
     if (layout === "plotted") {
       setPrefixRanges([{ ...blankRange }]);
       setSuffixRanges([{ from: "001", to: "001" }]);
     } else if (layout === "apartment") {
-      setPrefixRanges([]);
+      setPrefixRanges([{ ...blankRange }]);
       setSuffixRanges([{ ...blankRange }]);
     }
   }, [layout]);
@@ -295,11 +271,9 @@ export function UnitDirectoryEditor({
   function generate() {
     if (!directory || !layout || stale) return;
     const rule: Rule = {
-      prefixes: codes(prefixInput),
       prefix_ranges: enteredRanges(prefixRanges),
       all_prefixes: allPrefixes,
       suffix_ranges: enteredRanges(suffixRanges),
-      suffixes: codes(suffixInput),
     };
     void action.run(
       () =>
@@ -323,11 +297,20 @@ export function UnitDirectoryEditor({
     );
   }
   function reuse(rule: Rule) {
-    setPrefixInput(rule.prefixes?.join(", ") || "");
-    setPrefixRanges(rule.prefix_ranges || []);
+    const prefixes = [
+      ...(rule.prefixes || []).map(singleRange),
+      ...(rule.prefix_ranges || []).map(({ text = "", from, to }) => ({
+        from: text + from,
+        to: text + to,
+      })),
+    ];
+    setPrefixRanges(prefixes.length ? prefixes : [{ ...blankRange }]);
     setAllPrefixes(!!rule.all_prefixes);
-    setSuffixRanges(rule.suffix_ranges || []);
-    setSuffixInput(rule.suffixes?.join(", ") || "");
+    const suffixes = [
+      ...(rule.suffix_ranges || []),
+      ...(rule.suffixes || []).map(singleRange),
+    ];
+    setSuffixRanges(suffixes.length ? suffixes : [{ ...blankRange }]);
   }
   function exclude(prefix: string, suffix: string, exclusions: Pair[]) {
     if (
@@ -526,6 +509,16 @@ export function UnitDirectoryEditor({
       (showInactive || !r.unit.retired) &&
       r.name.toLowerCase().includes(search.toLowerCase()),
   );
+  const reusableRules = (directory?.rules || []).filter((rule) =>
+    (rule.suffixes || []).every((suffix) => /^\d+$/.test(suffix) && !/^0+$/.test(suffix)) &&
+    (rule.prefixes?.length || 0) + (rule.prefix_ranges?.length || 0) <= 200 &&
+    (rule.suffixes?.length || 0) + (rule.suffix_ranges?.length || 0) <= 200,
+  );
+  const prefixesEntered = enteredRanges(prefixRanges);
+  const suffixesEntered = enteredRanges(suffixRanges);
+  const complete = (ranges: Range[]) => ranges.every((r) => r.from && r.to);
+  const canGenerate = (allPrefixes || prefixesEntered.length > 0) &&
+    suffixesEntered.length > 0 && complete(prefixesEntered) && complete(suffixesEntered);
   const currentPage = Math.min(
     page,
     Math.max(0, Math.ceil(filtered.length / pageSize) - 1),
@@ -563,28 +556,10 @@ export function UnitDirectoryEditor({
               className="workspace-form"
               disabled={action.working || stale}
             >
-              <label className="workspace-field">
-                Suffix format
-                <select
-                  className="workspace-input"
-                  value={format}
-                  onChange={(e) =>
-                    change({
-                      ...directory,
-                      suffix_format: e.target
-                        .value as Directory["suffix_format"],
-                    })
-                  }
-                >
-                  <option value="numeric">Numeric (001, 101, 1001)</option>
-                  <option value="local">Local identifiers (03A, G02)</option>
-                </select>
-              </label>
-              <h3>Unit prefixes</h3>
               <p>
                 {layout === "plotted"
-                  ? "Enter plot numbers such as 295, or generate plot ranges."
-                  : "Enter building, tower or block codes such as A, B or T12A."}
+                  ? "Enter plot ranges such as 1 to 150. For one plot, enter 295 to 295."
+                  : "Enter building ranges such as A to C or T1 to T8. For one building, enter SB to SB."}
               </p>
               {directory.premises.length > 0 && (
                 <label className="workspace-choice">
@@ -595,24 +570,6 @@ export function UnitDirectoryEditor({
                   />
                   Apply to all existing prefixes ({directory.premises.length})
                 </label>
-              )}
-              <label className="workspace-field">
-                Individual prefixes
-                <input
-                  className="workspace-input"
-                  placeholder={layout === "plotted" ? "295, 296" : "A, B, SB"}
-                  value={prefixInput}
-                  onChange={(e) => setPrefixInput(e.target.value)}
-                />
-              </label>
-              {layout === "apartment" && directory.premises.length === 0 && (
-                <button
-                  type="button"
-                  className="button button--secondary"
-                  onClick={() => setPrefixInput("SB")}
-                >
-                  Use single building (SB)
-                </button>
               )}
               <RangeEditor
                 title="Prefix ranges"
@@ -707,7 +664,7 @@ export function UnitDirectoryEditor({
                   ))}
                 </details>
               )}
-              <h3>Unit suffixes</h3>
+              <p>Suffixes use at least three digits. Enter 001 to 001 for a single unit.</p>
               <RangeEditor
                 title="Suffix ranges (inclusive)"
                 ranges={suffixRanges}
@@ -725,19 +682,10 @@ export function UnitDirectoryEditor({
                   }}
                 />
               )}
-              <label className="workspace-field">
-                Individual suffixes
-                <input
-                  className="workspace-input"
-                  value={suffixInput}
-                  placeholder={format === "numeric" ? "101, 207" : "G02, 03A"}
-                  onChange={(e) => setSuffixInput(e.target.value)}
-                />
-              </label>
-              {Boolean(directory.rules?.length) && (
+              {!!reusableRules.length && (
                 <details>
                   <summary>Saved generation settings</summary>
-                  {directory.rules?.map((rule, index) => (
+                  {reusableRules.map((rule, index) => (
                     <button
                       key={index}
                       type="button"
@@ -753,11 +701,7 @@ export function UnitDirectoryEditor({
                 type="button"
                 className="button button--primary"
                 onClick={generate}
-                disabled={
-                  !allPrefixes &&
-                  !codes(prefixInput).length &&
-                  !enteredRanges(prefixRanges).length
-                }
+                disabled={!canGenerate}
               >
                 Generate preview
               </button>

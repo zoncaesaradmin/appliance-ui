@@ -251,7 +251,7 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
       if (route.request().method() === "PATCH") {
         const draft = route.request().postDataJSON();
         if (draft.preview) {
-          expect(draft.generate.prefixes).toEqual(["SB"]);
+          expect(draft.generate.prefix_ranges).toEqual([{from:"SB",to:"SB"}]);
           expect(draft.generate.suffix_ranges).toEqual([{from:"001",to:"002"}]);
           return route.fulfill({json:{revision:0,layout:"apartment",suffix_format:"numeric",rules:[draft.generate],premises:[{code:"SB",units:[{portion:"001"},{portion:"002"}]}]}});
         }
@@ -295,7 +295,9 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
     await expect(page.getByRole("link", { name: "Bills" })).toHaveAttribute("href", `/provider/mini-apps/bills/?zonity_id=${zone.id}`);
     const editor = page.getByRole("region", { name: "Units" });
     await editor.getByRole("combobox", { name: "Layout" }).selectOption("apartment");
-    await editor.getByRole("button",{name:"Use single building (SB)"}).click();
+    const prefixes=editor.getByRole("group",{name:"Prefix ranges",exact:true});
+    await prefixes.getByRole("textbox",{name:"From",exact:true}).fill("SB");
+    await prefixes.getByRole("textbox",{name:"To",exact:true}).fill("SB");
     await editor.getByText("Repeat suffixes on floors",{exact:true}).click();
     await editor.getByRole("textbox",{name:"First floor"}).fill("0");
     await editor.getByRole("textbox",{name:"Last floor"}).fill("0");

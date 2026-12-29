@@ -178,3 +178,42 @@ it("allows an admin to correct, retire and restore issued units with the origina
   expect(sent.premises[0].units[0].id).toBe("old-unit");
   expect(sent.excluded_prefixes).toContain("B");
 });
+
+it("uses the same range controls for apartment prefixes and every numeric suffix", async () => {
+  request.mockImplementation(async (...args: unknown[]) => {
+    const options = args.at(-1) as { method?: string; body?: Directory };
+    if (options.method !== "PATCH") return published;
+    expect(options.body?.suffix_format).toBe("numeric");
+    expect(options.body?.generate).toEqual({
+      prefix_ranges: [{ from: "A", to: "C" }, { from: "SB", to: "SB" }],
+      suffix_ranges: [{ from: "1001", to: "1001" }],
+      all_prefixes: false,
+    });
+    return { ...options.body, premises: ["A", "B", "C", "SB"].map(code => ({
+      code, units: [{ portion: "1001", name: `${code}-1001` }],
+    })) };
+  });
+  await act(async () => root.render(<UnitDirectoryEditor zonity="apartments" audience="operator" />));
+  await fill("Layout", "apartment");
+  expect(element.textContent).not.toContain("Suffix format");
+  expect(element.textContent).not.toContain("Individual prefixes");
+  expect(element.textContent).not.toContain("Individual suffixes");
+  expect(element.textContent).not.toContain("Remove range");
+  const prefixes = group("Prefix ranges");
+  await fill("From", "A", prefixes);
+  await fill("To", "C", prefixes);
+  await click("Add prefix range", prefixes);
+  const prefixRows = prefixes.querySelectorAll<HTMLElement>(".workspace-resource");
+  await fill("From", "SB", prefixRows[1]);
+  await fill("To", "SB", prefixRows[1]);
+  await click("Add prefix range", prefixes);
+  const suffixes = group("Suffix ranges (inclusive)");
+  await fill("From", "1001", suffixes);
+  expect(button("Generate preview").disabled).toBe(true);
+  await fill("To", "1001", suffixes);
+  await click("Add suffix range", suffixes); // An unused blank row is ignored.
+  await click("Generate preview");
+  expect(element.textContent).toContain("4 prefixes · 4 active units");
+  expect(button("Remove SB-1001")).toBeDefined();
+  expect(element.textContent).not.toContain("Remove range");
+});

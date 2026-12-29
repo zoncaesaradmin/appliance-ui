@@ -6140,10 +6140,19 @@ export interface components {
             /** @description Optional text before a generated prefix. */
             text?: string;
         };
+        /** @description Inclusive range of complete prefixes. Identical endpoints generate a single prefix. */
+        UnitPrefixRange: {
+            /** @description First prefix such as 1, A, SB or T1. */
+            from: string;
+            /** @description Last prefix using the same numbering pattern. */
+            to: string;
+            /** @description Optional text retained for older numeric prefix ranges. */
+            text?: string;
+        };
         UnitGenerationRule: {
             all_prefixes?: boolean;
             prefixes?: string[];
-            prefix_ranges?: components["schemas"]["UnitNumberRange"][];
+            prefix_ranges?: components["schemas"]["UnitPrefixRange"][];
             suffix_ranges?: components["schemas"]["UnitNumberRange"][];
             suffixes?: string[];
         };

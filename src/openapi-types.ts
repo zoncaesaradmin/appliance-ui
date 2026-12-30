@@ -2109,7 +2109,10 @@ export interface paths {
     };
     "/api/v1/host/info": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2126,7 +2129,10 @@ export interface paths {
     };
     "/api/v1/host/stats": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2143,7 +2149,10 @@ export interface paths {
     };
     "/api/v1/host/health": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2160,7 +2169,10 @@ export interface paths {
     };
     "/api/v1/host/wifi": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2181,7 +2193,10 @@ export interface paths {
     };
     "/api/v1/host/wifi/enable": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2201,7 +2216,10 @@ export interface paths {
     };
     "/api/v1/host/wifi/scan": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2218,7 +2236,10 @@ export interface paths {
     };
     "/api/v1/host/wifi-ap": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2239,7 +2260,10 @@ export interface paths {
     };
     "/api/v1/host/mdns": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10528,7 +10552,10 @@ export interface operations {
     };
     getHostInfo: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10544,6 +10571,7 @@ export interface operations {
                     "application/json": components["schemas"]["HostInfo"];
                 };
             };
+            400: components["responses"]["HostAgentFailure"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["HostAgentFailure"];
@@ -10552,7 +10580,10 @@ export interface operations {
     };
     getHostStats: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10568,6 +10599,7 @@ export interface operations {
                     "application/json": components["schemas"]["HostStats"];
                 };
             };
+            400: components["responses"]["HostAgentFailure"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["HostAgentFailure"];
@@ -10576,7 +10608,10 @@ export interface operations {
     };
     getHostHealth: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10592,6 +10627,7 @@ export interface operations {
                     "application/json": components["schemas"]["HostHealth"];
                 };
             };
+            400: components["responses"]["HostAgentFailure"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["HostAgentFailure"];
@@ -10609,7 +10645,10 @@ export interface operations {
     };
     getHostWifi: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10617,6 +10656,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["HostWifiState"];
+            400: components["responses"]["HostAgentFailure"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["HostAgentFailure"];
@@ -10625,7 +10665,10 @@ export interface operations {
     };
     applyHostWifi: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10652,7 +10695,10 @@ export interface operations {
     };
     enableHostWifi: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10660,6 +10706,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["HostWifiState"];
+            400: components["responses"]["HostAgentFailure"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["HostAgentFailure"];
@@ -10668,7 +10715,10 @@ export interface operations {
     };
     scanHostWifi: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10684,6 +10734,7 @@ export interface operations {
                     "application/json": components["schemas"]["HostWifiScan"];
                 };
             };
+            400: components["responses"]["HostAgentFailure"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["HostAgentFailure"];
@@ -10692,7 +10743,10 @@ export interface operations {
     };
     getHostWifiAP: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10700,6 +10754,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["HostWifiAPState"];
+            400: components["responses"]["HostAgentFailure"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["HostAgentFailure"];
@@ -10708,7 +10763,10 @@ export interface operations {
     };
     applyHostWifiAP: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10734,7 +10792,10 @@ export interface operations {
     };
     getHostMDNS: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10742,6 +10803,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["HostMDNSState"];
+            400: components["responses"]["HostAgentFailure"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             500: components["responses"]["HostAgentFailure"];
@@ -10750,7 +10812,10 @@ export interface operations {
     };
     applyHostMDNS: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Enrolled Kubernetes node name. Omit to target the bootstrap host. */
+                node?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

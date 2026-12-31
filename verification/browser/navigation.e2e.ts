@@ -37,6 +37,30 @@ async function openAccountWithKeyboard(page: Page, trigger: Locator, firstLink: 
   return menu;
 }
 
+test("customer shell and active memberships reconnect automatically", async ({ page, arrange }) => {
+  await arrange({ multipleZones: true });
+  await page.setViewportSize(phone);
+  let sessionUnavailable = true;
+  let membershipsUnavailable = false;
+  await page.route("**/api/app/v1/auth/session", route => sessionUnavailable
+    ? route.fulfill({ status: 503, json: { detail: "Sign-in is unavailable." } }) : route.fallback());
+  await page.route("**/api/app/v1/onboarding/memberships", route => membershipsUnavailable
+    ? route.fulfill({ status: 503, json: { detail: "Memberships are unavailable." } }) : route.fallback());
+  await page.goto("/app/offerings?zone_id=east");
+  await expect(page.getByText("Temporarily unavailable. Reconnecting automatically…")).toBeVisible();
+  sessionUnavailable = false;
+  const locality = page.getByRole("link", { name: "East Courtyard, view My Zonities" });
+  await expect(locality).toBeVisible({ timeout: 10_000 });
+  membershipsUnavailable = true;
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await expect(page.getByRole("alert")).toContainText("Could not refresh zonity memberships");
+  await expect(locality).toBeVisible();
+  membershipsUnavailable = false;
+  await expect(page.getByRole("alert")).toHaveCount(0, { timeout: 10_000 });
+  await expect(locality).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/offerings\?zone_id=east$/);
+});
+
 for (const viewport of [phone, desktop]) {
   const suffix = `${viewport.width}`;
 
@@ -229,7 +253,7 @@ test("retries a transient session failure at the original address without prompt
   await page.route("**/api/app/v1/auth/session", route => unavailable
     ? route.fulfill({ status: 503, json: { detail: "Sign-in is unavailable." } }) : route.fallback());
   await page.goto("/app/offerings?zone_id=east");
-  await expect(page.getByText("Zonited is unavailable")).toBeVisible();
+  await expect(page.getByText("Temporarily unavailable. Reconnecting automatically…")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toHaveCount(0);
   unavailable = false;
   await page.getByRole("button", { name: "Retry", exact: true }).click();

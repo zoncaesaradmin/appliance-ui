@@ -9,18 +9,20 @@ import { resetResourceSession } from "../platform/resourceSession";
 import { resetDomStorage } from "../test/domStorage";
 import { resetViewSyncForTests } from "../lib/viewSync";
 import { ApiError } from "../platform/api/transport";
+import { ApplicationAuthError } from "../lib/applicationAuth";
+import { ProviderAuthError } from "../lib/providerAuth";
 
 const api = vi.hoisted(() => ({ getSetupStatus: vi.fn(), getCapabilities: vi.fn(), getSession: vi.fn() }));
 const customer = vi.hoisted(() => ({ session: vi.fn() }));
 const provider = vi.hoisted(() => ({ session: vi.fn() }));
 vi.mock("../lib/api", () => ({ client: api }));
-vi.mock("../lib/applicationAuth", () => ({ applicationAuth: customer }));
-vi.mock("../lib/providerAuth", () => ({ providerAuth: provider }));
+vi.mock("../lib/applicationAuth", async (importOriginal) => ({ ...await importOriginal<typeof import("../lib/applicationAuth")>(), applicationAuth: customer }));
+vi.mock("../lib/providerAuth", async (importOriginal) => ({ ...await importOriginal<typeof import("../lib/providerAuth")>(), providerAuth: provider }));
 vi.mock("../shell/Shell", () => ({ Shell: () => <p>Appliance console</p> }));
 vi.mock("./OperatorShell", () => ({ OperatorShell: () => <p>Operator workspace</p> }));
 vi.mock("./ApplicationShell", () => ({ ApplicationShell: () => <p>Customer workspace</p> }));
 vi.mock("./ProviderShell", () => ({ ProviderShell: () => <p>Provider workspace</p> }));
-vi.mock("./BootScreen", () => ({ BootScreen: ({ audience }: { audience?: string }) => <p>{audience && audience !== "console" ? `${audience} loading` : "Appliance loading"}</p> }));
+vi.mock("./BootScreen", () => ({ BootScreen: ({ audience, reconnecting }: { audience?: string; reconnecting?: boolean }) => <p>{reconnecting ? "Reconnecting" : audience && audience !== "console" ? `${audience} loading` : "Appliance loading"}</p> }));
 vi.mock("./ApplicationLoginPage", () => ({ ApplicationLoginPage: () => <p>Customer sign in</p> }));
 vi.mock("./ProviderLoginPage", () => ({ ProviderLoginPage: () => <p>Provider sign in</p> }));
 vi.mock("./AuthLayout", () => ({ AuthLayout: ({ workspace }: { workspace: string }) => <p>{workspace} sign in</p> }));
@@ -49,7 +51,7 @@ beforeEach(() => {
   provider.session.mockResolvedValue({ authenticated: true });
   element = document.createElement("div"); document.body.append(element); root = createRoot(element);
 });
-afterEach(() => { act(() => root.unmount()); element.remove(); delete hosts.ZON_WORKSPACE_HOSTS; clearAuth(); });
+afterEach(() => { act(() => root.unmount()); element.remove(); delete hosts.ZON_WORKSPACE_HOSTS; clearAuth(); vi.useRealTimers(); });
 
 it("uses application loading identity before customer bootstrap completes", async () => {
   selectHost("customer");
@@ -217,4 +219,19 @@ it.each([
   await act(async () => { if (completion === "resolve") finish({ authenticated: false }); else fail(new Error("Old session unavailable")); });
   expect(element.textContent).toBe(audience === "customer" ? "Customer workspace" : "Provider workspace");
   expect(cookie.session).toHaveBeenCalledTimes(2);
+});
+
+it.each(["customer", "provider"] as const)("recovers the %s session after a gateway outage", async (audience) => {
+  vi.useFakeTimers();
+  selectHost(audience);
+  const cookie = audience === "customer" ? customer : provider;
+  const failure = audience === "customer" ? new ApplicationAuthError(503, "Unavailable") : new ProviderAuthError(502, "Unavailable");
+  cookie.session.mockRejectedValueOnce(failure);
+  await render("/");
+  expect(element.textContent).toBe("Reconnecting");
+  expect(window.location.pathname).toBe("/");
+  await act(async () => vi.advanceTimersByTimeAsync(4_000));
+  expect(cookie.session).toHaveBeenCalledTimes(2);
+  expect(element.textContent).toBe(audience === "customer" ? "Customer workspace" : "Provider workspace");
+  expect(api.getSession).not.toHaveBeenCalled();
 });

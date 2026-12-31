@@ -23,9 +23,10 @@ import { applicationAuth, requiresSignIn } from "../lib/applicationAuth";
 import { providerAuth, ProviderAuthError, type ProviderSessionStatus } from "../lib/providerAuth";
 import { clearWaterCanCheckout } from "../lib/waterCanCheckout";
 import { isOperatorUser, isSystemAdministrator } from "../navigation";
-import type { CapabilitiesResponse, Session } from "../types";
+import type { Session } from "../types";
 import type { AppShellState } from "./AppShellState";
 import { ApiError } from "../platform/api/transport";
+import { isTransientReadFailure, readRecoveryWindow, readRetryDelay } from "../platform/api/readRecovery";
 
 const ApplicationShell = lazy(() => import("./ApplicationShell").then((module) => ({ default: module.ApplicationShell })));
 const OfficeShell = lazy(() => import("./OfficeShell").then((module) => ({ default: module.OfficeShell })));
@@ -46,6 +47,7 @@ export function App(): React.JSX.Element {
     session: null
   });
   const [bootError, setBootError] = useState("");
+  const [bootRecovering, setBootRecovering] = useState(false);
   const [applicationAuthenticated, setApplicationAuthenticated] = useState(false);
   const [providerAuthenticated, setProviderAuthenticated] = useState(false);
   const [workType, setWorkType] = useState<ProviderSessionStatus["work_type"]>();
@@ -114,8 +116,11 @@ export function App(): React.JSX.Element {
     if (completedBoot.current?.audience === authAudience && completedBoot.current.refreshKey === refreshKey) return;
     completedBoot.current = undefined;
     let ignore = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let recoveryUntil = 0;
+    setBootError("");
+    setBootRecovering(false);
     async function boot() {
-      setBootError("");
       try {
         if (authAudience === "provider") {
           const generation = cookieGeneration.current.provider;
@@ -130,6 +135,8 @@ export function App(): React.JSX.Element {
             if (!ignore && generation === cookieGeneration.current.provider) setProviderAuthenticated(false);
           }
           if (!ignore) {
+            setBootError("");
+            setBootRecovering(false);
             completedBoot.current = { audience: "provider", refreshKey };
             setShellState({
               booting: false,
@@ -144,7 +151,7 @@ export function App(): React.JSX.Element {
         const generation = cookieGeneration.current.app;
         const [setup, capabilities, customerSession] = await Promise.all([
           client.getSetupStatus(),
-          client.getCapabilities().catch(() => ({ profile: "", capabilities: [] } as CapabilitiesResponse)),
+          client.getCapabilities(),
           authAudience === "app" ? applicationAuth.session().catch(reason => {
             if (!requiresSignIn(reason)) throw reason;
             return { authenticated: false };
@@ -167,10 +174,14 @@ export function App(): React.JSX.Element {
             session = await client.getSession();
             if (!isAuthSessionCurrent(sessionAtStart.generation)) return;
           } catch (reason) {
-            if (!ignore && isAuthSessionCurrent(sessionAtStart.generation) && reason instanceof ApiError && reason.status === 401) clearAuth();
+            if (ignore || !isAuthSessionCurrent(sessionAtStart.generation)) return;
+            if (reason instanceof ApiError && reason.status === 401) clearAuth();
+            else throw reason;
           }
         }
         if (!ignore) {
+          setBootError("");
+          setBootRecovering(false);
           completedBoot.current = { audience: resolved === "operator" ? "console" : resolved, refreshKey };
           setShellState({
             booting: false,
@@ -183,6 +194,16 @@ export function App(): React.JSX.Element {
       } catch (error) {
         if (!ignore) {
           setShellState((current) => ({ ...current, booting: false }));
+          if (isTransientReadFailure(error)) {
+            if (!recoveryUntil) recoveryUntil = Date.now() + readRecoveryWindow;
+            if (Date.now() + readRetryDelay <= recoveryUntil) {
+              setBootRecovering(true);
+              setBootError("Temporarily unavailable. Reconnecting automatically…");
+              retry = setTimeout(() => { if (!ignore) void boot(); }, readRetryDelay);
+              return;
+            }
+          }
+          setBootRecovering(false);
           setBootError(error instanceof Error ? error.message : "Could not load appliance state.");
         }
       }
@@ -190,6 +211,7 @@ export function App(): React.JSX.Element {
     void boot();
     return () => {
       ignore = true;
+      clearTimeout(retry);
     };
   }, [refreshKey, authAudience]);
 
@@ -374,7 +396,7 @@ export function App(): React.JSX.Element {
   }
 
   if (bootError) {
-    return <BootScreen audience={audience} message={bootError} error onRetry={() => {
+    return <BootScreen audience={audience} message={bootError} error reconnecting={bootRecovering} onRetry={() => {
       setShellState(current => ({ ...current, booting: true }));
       setRefreshKey(value => value + 1);
     }} />;

@@ -1,3 +1,5 @@
+import { isTransientReadFailure, readRecoveryWindow, readRetryDelay } from "./api/readRecovery";
+
 /** Session-owned resource cache. No credentials or private data leave memory. */
 export type ResourceKey = readonly (string | number | boolean | null)[];
 export type ResourceSnapshot<T> = { data?: T; error?: string; loading: boolean; refreshing: boolean };
@@ -14,6 +16,8 @@ type Entry = {
   controller?: AbortController;
   backgroundAt: number;
   timeoutMs: number;
+  recoveryUntil?: number;
+  recoveryTimer?: ReturnType<typeof setTimeout>;
 };
 const prefixMatches = (key: ResourceKey, prefix: ResourceKey) => prefix.every((part, index) => part === key[index]);
 const visible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
@@ -60,7 +64,13 @@ export class ResourceClient {
     return () => {
       entry.listeners.delete(listener);
       entry.used = this.now();
-      queueMicrotask(() => { if (!entry.listeners.size) entry.controller?.abort(); });
+      queueMicrotask(() => {
+        if (!entry.listeners.size) {
+          entry.controller?.abort();
+          clearTimeout(entry.recoveryTimer);
+          entry.recoveryUntil = undefined;
+        }
+      });
     };
   }
   private stale(entry: Entry) { return entry.updated === 0 || this.now() - entry.updated >= entry.staleTime; }
@@ -81,6 +91,7 @@ export class ResourceClient {
       return;
     }
     if (!this.stale(entry)) return;
+    clearTimeout(entry.recoveryTimer);
     const epoch = this.epoch, generation = entry.generation;
     const controller = new AbortController();
     let timedOut = false;
@@ -100,12 +111,25 @@ export class ResourceClient {
         const result = await Promise.race([entry.load(controller.signal), cancelled]);
         if (!controller.signal.aborted && epoch === this.epoch && generation === entry.generation) {
           entry.updated = this.now();
+          entry.recoveryUntil = undefined;
           this.publish(entry, { data: result, loading: false, refreshing: false });
         }
       } catch (reason) {
         if ((!controller.signal.aborted || timedOut) && epoch === this.epoch && generation === entry.generation) {
           this.publish(entry, { ...entry.snapshot, loading: false, refreshing: false, error: reason instanceof Error ? reason.message : "Request failed." });
           if (entry.listeners.size && this.current() && reason && typeof reason === "object" && "status" in reason && reason.status === 401) this.expire();
+          if (isTransientReadFailure(reason) && !timedOut && entry.listeners.size && visible() && this.current()) {
+            entry.recoveryUntil ??= this.now() + readRecoveryWindow;
+            if (this.now() + readRetryDelay <= entry.recoveryUntil) {
+              entry.recoveryTimer = setTimeout(() => {
+                if (entry.listeners.size && visible() && this.current() && generation === entry.generation) {
+                  void this.read(entry, false, { keepError: true });
+                }
+              }, readRetryDelay);
+            }
+          } else {
+            entry.recoveryUntil = undefined;
+          }
         }
       } finally {
         clearTimeout(timer);
@@ -134,6 +158,8 @@ export class ResourceClient {
     entry = this.entries.get(JSON.stringify(entry.key)) || entry;
     if (!this.current()) return;
     entry.generation++;
+    clearTimeout(entry.recoveryTimer);
+    entry.recoveryUntil = undefined;
     entry.updated = this.now();
     this.publish(entry, { data, loading: false, refreshing: false });
     this.channel?.postMessage([entry.key]);
@@ -208,7 +234,10 @@ export class ResourceClient {
   dispose() {
     this.closed = true;
     this.epoch++;
-    this.entries.forEach((entry) => entry.controller?.abort());
+    this.entries.forEach((entry) => {
+      entry.controller?.abort();
+      clearTimeout(entry.recoveryTimer);
+    });
     this.entries.clear();
     this.channel?.close();
     this.channel = undefined;

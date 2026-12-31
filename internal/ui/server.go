@@ -31,7 +31,6 @@ type miniAppNavigation struct {
 }
 
 type controlPlane interface {
-	Ready(ctx context.Context) (controlplane.Health, error)
 	Version(ctx context.Context) (controlplane.Version, error)
 }
 
@@ -94,10 +93,15 @@ func (s *Server) live(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
-	if _, err := s.cp.Ready(r.Context()); err != nil {
-		s.logger.WithContext(r.Context()).Warnw("UI readiness check failed", "error", err.Error())
-		http.Error(w, "not ready", http.StatusServiceUnavailable)
-		return
+	// The application shell can serve its own documents during an API
+	// outage. Backend services report their readiness independently.
+	for _, path := range []string{s.indexPath, s.appIndexPath, s.geoIndexPath, s.providerIndexPath, filepath.Join(s.assetsRoot, "host-metadata.js")} {
+		info, err := os.Stat(path)
+		if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
+			s.logger.WithContext(r.Context()).Warnw("UI document unavailable", "path", path)
+			http.Error(w, "not ready", http.StatusServiceUnavailable)
+			return
+		}
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	_, _ = w.Write([]byte("ready\n"))

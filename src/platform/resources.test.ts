@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ResourceClient } from "./resources";
+import { ApiError } from "./api/transport";
 
 const clients: ResourceClient[] = [];
 const client = () => { const value = new ResourceClient(); clients.push(value); return value; };
@@ -198,4 +199,37 @@ it("shares invalidations, not entity data, with same-origin tabs and never echoe
   await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
   expect(sent).toEqual([[["tools", "provider-one"]]]);
   detachA(); detachB();
+});
+
+it("recovers transient read failures in place and stops after a successful refresh", async () => {
+  vi.useFakeTimers();
+  const cache = client(), load = vi.fn().mockResolvedValueOnce("saved")
+    .mockRejectedValueOnce(new ApiError(503, "Unavailable")).mockResolvedValue("recovered");
+  const entry = cache.entry(["read"], load);
+  cache.subscribe(entry, vi.fn()); await cache.read(entry);
+  await cache.read(entry, true);
+  expect(entry.snapshot).toMatchObject({ data: "saved", error: "Unavailable" });
+  await vi.advanceTimersByTimeAsync(4_000);
+  expect(entry.snapshot).toMatchObject({ data: "recovered", refreshing: false });
+  expect(entry.snapshot.error).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(load).toHaveBeenCalledTimes(3);
+});
+
+it("bounds automatic read recovery and cancels retries when the resource is detached", async () => {
+  vi.useFakeTimers();
+  const cache = client(), load = vi.fn().mockRejectedValue(new ApiError(502, "Unavailable"));
+  const entry = cache.entry(["read"], load);
+  const unsubscribe = cache.subscribe(entry, vi.fn()); await cache.read(entry);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(load).toHaveBeenCalledTimes(16);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(load).toHaveBeenCalledTimes(16);
+  unsubscribe();
+  const loadOther = vi.fn().mockRejectedValue(new ApiError(503, "Unavailable"));
+  const other = cache.entry(["other"], loadOther);
+  const detachOther = cache.subscribe(other, vi.fn()); await cache.read(other);
+  detachOther();
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(loadOther).toHaveBeenCalledTimes(1);
 });

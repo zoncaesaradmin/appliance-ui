@@ -3,7 +3,7 @@ import { BrandMark } from "../components";
 
 type BootAudience = "app" | "console" | "geo" | "provider" | "operator";
 
-export function BootScreen(props: { message: string; error?: boolean; audience?: BootAudience; onRetry?: () => void }): React.JSX.Element {
+export function BootScreen(props: { message: string; error?: boolean; reconnecting?: boolean; audience?: BootAudience; onRetry?: () => void }): React.JSX.Element {
   const retry = props.onRetry && <button className="button button--secondary" type="button" onClick={props.onRetry}>Retry</button>;
   if (props.audience && props.audience !== "console") {
     const identity = {
@@ -15,7 +15,7 @@ export function BootScreen(props: { message: string; error?: boolean; audience?:
     return (
       <main className={`workspace-boot-screen workspace-boot-screen--${props.audience}`} aria-busy={!props.error} aria-live="polite">
         <img className="workspace-boot-screen__logo" src={identity.logo} alt="" />
-        <p>{props.error ? `${identity.label} is unavailable` : `Loading ${identity.label}...`}</p>
+        <p>{props.reconnecting ? props.message : props.error ? `${identity.label} is unavailable` : `Loading ${identity.label}...`}</p>
         {retry}
       </main>
     );

@@ -334,12 +334,14 @@ func TestReadinessRoutes(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	mustWriteFile(t, filepath.Join(root, "index.html"), "ok")
+	for _, path := range []string{"index.html", "app.html", "geo.html", "provider.html", "host-metadata.js"} {
+		mustWriteFile(t, filepath.Join(root, path), "ok")
+	}
 	logger, err := uilogging.NewWithWriter("debug", os.Stdout)
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := New(Config{StaticDir: root}, fakeControlPlane{}, logger)
+	handler, err := New(Config{StaticDir: root}, fakeControlPlane{readyErr: errors.New("down"), versionErr: errors.New("down")}, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,6 +359,16 @@ func TestReadinessRoutes(t *testing.T) {
 	if readyRec.Code != http.StatusOK {
 		t.Fatalf("ready got %d, want 200", readyRec.Code)
 	}
+	page := httptest.NewRecorder()
+	handler.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/", nil))
+	if page.Code != http.StatusOK {
+		t.Fatalf("static page got %d during API outage", page.Code)
+	}
+	version := httptest.NewRecorder()
+	handler.ServeHTTP(version, httptest.NewRequest(http.MethodGet, "/version", nil))
+	if version.Code != http.StatusBadGateway {
+		t.Fatalf("version got %d during API outage", version.Code)
+	}
 }
 
 func TestReadinessFailure(t *testing.T) {
@@ -368,7 +380,7 @@ func TestReadinessFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := New(Config{StaticDir: root}, fakeControlPlane{readyErr: errors.New("down")}, logger)
+	handler, err := New(Config{StaticDir: root}, fakeControlPlane{}, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -3,10 +3,10 @@ import { Icon } from "../../components/Icon";
 
 type NumberInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string };
 
-// Keep the native input's value, validation and keyboard behavior. The larger
-// controls perform the same steps and notify both React and native form listeners.
+// Keep the native input's value and validation. The buttons and arrow keys
+// advance by a whole unit when a fractional validation step divides one unit.
 export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(function NumberInput(
-  { label, className, ...props }, forwardedRef
+  { label, className, onKeyDown, ...props }, forwardedRef
 ) {
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle(forwardedRef, () => input.current!, []);
@@ -18,9 +18,16 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
       const min = field.min === "" ? -Infinity : Number(field.min);
       const max = field.max === "" ? Infinity : Number(field.max);
       const current = Number.isFinite(field.valueAsNumber) ? field.valueAsNumber : 0;
-      field.valueAsNumber = Math.min(max, Math.max(min, current + direction));
-    } else if (direction === 1) field.stepUp();
-    else field.stepDown();
+      const [mantissa, exponent = "0"] = field.value.toLowerCase().split("e");
+      const decimals = Math.min(100, Math.max(0, (mantissa.split(".")[1]?.length ?? 0) - Number(exponent)));
+      const next = Number((current + direction).toFixed(decimals));
+      field.valueAsNumber = Math.min(max, Math.max(min, next));
+    } else {
+      const stepsPerUnit = 1 / Number(field.step || 1);
+      const steps = Number.isSafeInteger(stepsPerUnit) && stepsPerUnit > 1 ? stepsPerUnit : 1;
+      if (direction === 1) field.stepUp(steps);
+      else field.stepDown(steps);
+    }
     if (field.value !== before) {
       field.dispatchEvent(new Event("input", { bubbles: true }));
       field.dispatchEvent(new Event("change", { bubbles: true }));
@@ -30,7 +37,15 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
   return <div className="workspace-number-input">
     <button className="button button--secondary workspace-icon-control" type="button" aria-label={`Decrease ${label}`}
       disabled={disabled} onClick={() => adjust(-1)}><Icon name="minus" /></button>
-    <input {...props} ref={input} type="number" className={["workspace-input", className].filter(Boolean).join(" ")} />
+    <input {...props} ref={input} type="number" className={["workspace-input", className].filter(Boolean).join(" ")}
+      onKeyDown={event => {
+        onKeyDown?.(event);
+        if (!event.defaultPrevented && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+          (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+          event.preventDefault();
+          adjust(event.key === "ArrowUp" ? 1 : -1);
+        }
+      }} />
     <button className="button button--secondary workspace-icon-control" type="button" aria-label={`Increase ${label}`}
       disabled={disabled} onClick={() => adjust(1)}><Icon name="plus" /></button>
   </div>;

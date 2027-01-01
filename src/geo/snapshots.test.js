@@ -87,4 +87,10 @@ test("unconfigured storage is shown on the snapshots page", async () => {
   await import("./snapshots.js");
   await vi.waitFor(() => expect(document.querySelector("#snapshots-status").textContent).toBe("Snapshot storage is unavailable."));
   expect(document.querySelector("#snapshots-list").textContent).toContain("Snapshot storage is unavailable");
+  expect(document.querySelector("#snapshots-status").classList.contains("records-status--error")).toBe(true);
+
+  fetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ prefix: "", snapshots }) });
+  document.querySelector("#snapshots-refresh").click();
+  await vi.waitFor(() => expect(document.querySelector("#snapshots-count").textContent).toBe("2 snapshots"));
+  expect(document.querySelector("#snapshots-status").classList.contains("records-status--error")).toBe(false);
 });

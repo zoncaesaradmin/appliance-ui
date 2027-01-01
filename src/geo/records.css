@@ -214,6 +214,10 @@ main.records-main {
 
 .records-status {
   min-height: 18px;
+  color: inherit;
+}
+
+.records-status--error {
   color: oklch(48% 0.17 30);
 }
 

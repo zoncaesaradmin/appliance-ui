@@ -81,6 +81,7 @@ test("bulk actions delete all selected stable zone IDs", async () => {
   expect(fetch.mock.calls[2][0]).toBe(`/api/v1/geo/zones/${zones[1].id}`);
   expect(fetch.mock.calls[2][1].method).toBe("DELETE");
   expect(document.querySelector("#records-status").textContent).toBe("2 microzones deleted.");
+  expect(document.querySelector("#records-status").classList.contains("records-status--error")).toBe(false);
 });
 
 test("renders center coordinates and square-foot area in the registry", async () => {

@@ -1,6 +1,7 @@
 import { loadAuth } from "../auth.ts";
 import { client } from "../lib/api.ts";
 import { redirectIfGeoSessionExpired, returnToGeoSignIn } from "./session.js";
+import { setRecordsStatus } from "./records-status.js";
 import "./style.css";
 import "./records.css";
 import "./snapshots.css";
@@ -249,10 +250,10 @@ $("#snapshot-load-form").addEventListener("submit", async event => {
       await request(path, { method: "DELETE" });
       listRequest += 1;
       renderSnapshots(listedSnapshots.filter(item => item.snapshotId !== snapshot.snapshotId), listedPrefix);
-      $("#snapshots-status").textContent = `Deleted snapshot from ${formatDate(snapshot.exportedAt)}.`;
+      setRecordsStatus($("#snapshots-status"), `Deleted snapshot from ${formatDate(snapshot.exportedAt)}.`);
     } else {
       const result = await request(`${path}/load`, { method: "POST" });
-      $("#snapshots-status").textContent = `Loaded ${formatZoneCount(result.zoneCount)} from ${formatDate(snapshot.exportedAt)}.`;
+      setRecordsStatus($("#snapshots-status"), `Loaded ${formatZoneCount(result.zoneCount)} from ${formatDate(snapshot.exportedAt)}.`);
     }
     loadDialog.close();
   } catch (failure) {
@@ -282,7 +283,7 @@ function showListError(message) {
 
 async function refreshSnapshots() {
   const requestID = ++listRequest;
-  $("#snapshots-status").textContent = "";
+  setRecordsStatus($("#snapshots-status"), "");
   try {
     const result = await request("snapshots");
     if (requestID !== listRequest) return;
@@ -292,19 +293,19 @@ async function refreshSnapshots() {
     if (requestID !== listRequest) return;
     const message = storageMessage(error, "Could not load snapshots");
     showListError(message);
-    $("#snapshots-status").textContent = message;
+    setRecordsStatus($("#snapshots-status"), message, true);
   }
 }
 
 async function createSnapshot() {
   const button = $("#snapshots-create");
   button.disabled = true;
-  $("#snapshots-status").textContent = "Creating snapshot…";
+  setRecordsStatus($("#snapshots-status"), "Creating snapshot…");
   try {
     await request("snapshots/export", { method: "POST" });
     await refreshSnapshots();
   } catch (error) {
-    $("#snapshots-status").textContent = storageMessage(error, "Could not create snapshot");
+    setRecordsStatus($("#snapshots-status"), storageMessage(error, "Could not create snapshot"), true);
   } finally {
     button.disabled = false;
   }
@@ -321,7 +322,7 @@ async function openSnapshots() {
     $("#snapshots-create").hidden = !canWrite;
     await refreshSnapshots();
   } catch (error) {
-    if (!redirectIfGeoSessionExpired(error)) $("#snapshots-status").textContent = "Could not check the session. Try Refresh.";
+    if (!redirectIfGeoSessionExpired(error)) setRecordsStatus($("#snapshots-status"), "Could not check the session. Try Refresh.", true);
   }
 }
 

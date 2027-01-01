@@ -15,9 +15,10 @@ for (const viewport of [{ width: 320, height: 760 }, wide]) {
     const writes: string[] = [];
     const zones = { current: "Live Hill", restored: "Old Riverside" };
     let activeZone = zones.current;
+    let snapshotListUnavailable = false;
     await page.setViewportSize(viewport);
     await page.route("**/api/v1/auth/session", route => route.fulfill({ json: { permissions: ["geo.read", "geo.write"] } }));
-    await page.route("**/api/v1/geo/snapshots", route => route.fulfill({ json: { prefix: "", snapshots: [
+    await page.route("**/api/v1/geo/snapshots", route => snapshotListUnavailable ? route.fulfill({ status: 503 }) : route.fulfill({ json: { prefix: "", snapshots: [
       { snapshotId: latest, exportedAt: "2026-12-22T12:00:00Z", zoneCount: 2, compressedBytes: 4096 },
       { snapshotId: older, exportedAt: "2026-12-21T12:00:00Z", zoneCount: 1, compressedBytes: 2048 }
     ] } }));
@@ -64,8 +65,19 @@ for (const viewport of [{ width: 320, height: 760 }, wide]) {
     await submit.click();
     await expect(confirm).toHaveCount(0);
     await expect(actions).toBeFocused();
-    await expect(page.getByRole("status")).toContainText("Loaded 1 zone");
+    const status = page.getByRole("status");
+    const normalColor = await page.locator("#snapshots-count").evaluate(element => getComputedStyle(element).color);
+    await expect(status).toContainText("Loaded 1 zone");
+    await expect(status).toHaveCSS("color", normalColor);
     await expect(page.getByText("2 snapshots", { exact: true })).toBeVisible();
+    snapshotListUnavailable = true;
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(status).toHaveText("Snapshot storage is unavailable.");
+    await expect(status).toHaveCSS("color", "oklch(0.48 0.17 30)");
+    snapshotListUnavailable = false;
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(page.getByText("2 snapshots", { exact: true })).toBeVisible();
+    await expect(status).toHaveCSS("color", normalColor);
     expect(writes).toEqual([older, older]);
     await page.getByRole("link", { name: "Registry", exact: true }).click();
     await expect(page.getByText(zones.restored, { exact: true })).toBeVisible();
@@ -126,6 +138,7 @@ for (const viewport of [{ width: 320, height: 760 }, wide]) {
     await expect(page.getByLabel(`Actions for snapshot ${older}`)).toBeVisible();
     await expect(page.getByText("Latest", { exact: true })).toBeVisible();
     await expect(page.getByRole("status")).toContainText("Deleted snapshot");
+    await expect(page.getByRole("status")).toHaveCSS("color", await page.locator("#snapshots-count").evaluate(element => getComputedStyle(element).color));
     await page.getByLabel(`Actions for snapshot ${older}`).click();
     await expect(page.getByRole("button", { name: `Load snapshot ${older}` })).toBeVisible();
     await expect(page.getByRole("button", { name: `Delete snapshot ${older}` })).toHaveCount(0);
@@ -801,6 +814,11 @@ test("provider Menus manages Water Can Zonity and customer prices", async ({ pag
   await dialog.getByRole("button", { name: "Back to prices" }).click();
   await expect(edit).toBeFocused();
   await edit.press("Enter");
+  await price.fill("38.25");
+  await dialog.getByRole("button", { name: "Increase Price per can (INR)" }).click();
+  await expect(price).toHaveValue("39.25");
+  await price.press("ArrowDown");
+  await expect(price).toHaveValue("38.25");
   await price.fill("40");
   await saveZonityRate.click();
   await expect(dialog.getByRole("alert")).toHaveText("Could not save the Zonity price. Try again.");
@@ -849,6 +867,10 @@ test("provider Menus manages Water Can Zonity and customer prices", async ({ pag
   await expect(choices.getByRole("button")).toHaveCount(2);
   await choice.click();
   await expect(price).toHaveValue("");
+  await dialog.getByRole("button", { name: "Increase Price per can (INR)" }).click();
+  await expect(price).toHaveValue("1");
+  await dialog.getByRole("button", { name: "Decrease Price per can (INR)" }).click();
+  await expect(price).toHaveValue("0");
   await price.fill("41");
   await saveZonityRate.click();
   await expect(dialog).toHaveCount(0);
@@ -1308,6 +1330,10 @@ test("provider settles extra Water Can deliveries at the saved rate for Work, Ac
   await payment.press("ArrowUp");
   await expect(payment).toHaveValue("1");
   await payment.fill("10.25");
+  await khata.getByRole("button", { name: "Increase Payment amount (INR)" }).click();
+  await expect(payment).toHaveValue("11.25");
+  await payment.press("ArrowDown");
+  await expect(payment).toHaveValue("10.25");
   await khata.getByRole("button", { name: "Record payment" }).click();
   await expect(khata.getByText(/94\.75/)).toBeVisible();
   await capture(page, "provider-1440-water-khata");

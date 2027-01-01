@@ -204,12 +204,6 @@ function RateEditor({ scope, action, onSaved }: {
   }, { key: [...rateScope, scope.order_id ?? null, scope.item_id ?? null, scope.geo_zone_id ?? null], staleTime: 0 });
   const data = rate.data;
   const scale = data ? currencyScale(data.currency) : 1;
-  const adjustmentInput = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => {
-    // Keep the step base when React reapplies the saved default during a render.
-    const input = adjustmentInput.current;
-    if (input) input.defaultValue = input.value;
-  });
   const disabled = action.working || rate.refreshing || Boolean(rate.error);
   function save(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -232,13 +226,8 @@ function RateEditor({ scope, action, onSaved }: {
         : data.default_price_minor !== undefined && <p>Base price is {money(data.default_price_minor, data.currency)} per can.</p>}
       <NumberField label={`${customer ? "Adjustment per can" : "Price per can"} (${data.currency})`}
         name="amount" required min={customer ? undefined : 0}
-          step={customer ? 1 : 1 / scale} disabled={disabled}
-          ref={customer ? adjustmentInput : undefined}
-          defaultValue={data.amount_minor === null && !customer ? "" : (data.amount_minor ?? 0) / scale}
-          onInput={customer ? ({ currentTarget: input }) => {
-            // Use the edited amount as the step base so each step keeps its fractional part.
-            input.defaultValue = input.value;
-          } : undefined} />
+        step={1 / scale} disabled={disabled}
+        defaultValue={data.amount_minor === null && !customer ? "" : (data.amount_minor ?? 0) / scale} />
       <div className="workspace-actions">
         <button className="button button--primary" type="submit" disabled={disabled}>Save rate</button>
         {(customer || data.amount_minor !== null) && <button className="button button--secondary" type="button"

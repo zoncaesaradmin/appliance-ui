@@ -3,6 +3,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { loadAuth } from "../auth.ts";
 import { client } from "../lib/api.ts";
 import { redirectIfGeoSessionExpired, returnToGeoSignIn } from "./session.js";
+import { setRecordsStatus } from "./records-status.js";
 import { createOfflineBasemapStyle, updateOfflineGrid } from "./basemap.js";
 import { featureCollectionBounds, formatCenterCoordinates as formatMapCenterCoordinates, registryMapDefaultCenter, zoneCenterCoordinates, zoneFeatureCollection } from "./records-map.js";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -214,7 +215,7 @@ async function deleteSelectedZones() {
   if (!selectedZones.length) return;
   const count = selectedZones.length;
   if (!window.confirm(`Delete ${count} selected microzones? This permanently removes them and cannot be undone.`)) return;
-  $("#records-status").textContent = `Deleting ${count} microzones…`;
+  setRecordsStatus($("#records-status"), `Deleting ${count} microzones…`);
   const results = await Promise.allSettled(selectedZones.map((zone) => request(`zones/${encodeURIComponent(zone.id)}`, { method: "DELETE" })));
   const failed = results.filter((result) => result.status === "rejected").length;
   const deleted = count - failed;
@@ -222,9 +223,9 @@ async function deleteSelectedZones() {
   selectedZoneIDs.clear();
   if (deleted === zones.length && page > 0) page -= 1;
   await loadPage(page);
-  $("#records-status").textContent = failed
+  setRecordsStatus($("#records-status"), failed
     ? `${deleted} microzones deleted; ${failed} could not be deleted.`
-    : `${deleted} microzones deleted.`;
+    : `${deleted} microzones deleted.`, failed > 0);
 }
 
 function registryMapStyle() {
@@ -433,7 +434,7 @@ async function loadPage(nextPage = page) {
   closeActions();
   selectedZoneIDs.clear();
   updateSelectionUI();
-  $("#records-status").textContent = "Loading…";
+  setRecordsStatus($("#records-status"), "Loading…");
   try {
     const params = new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize) });
     if (activeTerm) params.set("q", activeTerm);
@@ -443,14 +444,14 @@ async function loadPage(nextPage = page) {
     total = Number.isFinite(Number(result.total)) ? Number(result.total) : zones.length;
     const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
     if (page > lastPage) return loadPage(lastPage);
-    $("#records-status").textContent = "";
+    setRecordsStatus($("#records-status"), "");
     render();
   } catch (error) {
     if (read !== listRead) return;
     zones = [];
     total = 0;
     render();
-    $("#records-status").textContent = error instanceof Error ? error.message : "Could not load records.";
+    setRecordsStatus($("#records-status"), error instanceof Error ? error.message : "Could not load records.", true);
   }
 }
 
@@ -542,7 +543,7 @@ try {
 } catch (error) {
   if (!redirectIfGeoSessionExpired(error)) {
     $("#records-count").textContent = "Microzone registry unavailable";
-    $("#records-status").textContent = "Could not check the session. Try Refresh.";
+    setRecordsStatus($("#records-status"), "Could not check the session. Try Refresh.", true);
     $(".records-empty").textContent = "";
   }
 }

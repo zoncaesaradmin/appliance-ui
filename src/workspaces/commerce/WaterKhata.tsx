@@ -191,7 +191,7 @@ function PaymentForm({ account, orderID, action, disabled, onRecorded }: {
     }, "Payment recorded.");
   }
   return <form className="offering-menu-stack" noValidate onSubmit={submit}>
-    <NumberField label={`Payment amount (${account.currency})`} name="amount" step="1" min="0" max={account.balance_minor / scale}
+    <NumberField label={`Payment amount (${account.currency})`} name="amount" step={1 / scale} min="0" max={account.balance_minor / scale}
       required disabled={disabled || action.working} />
     <label className="workspace-field">Payment reference (optional)
       <input className="workspace-input" name="reference" maxLength={120} disabled={disabled || action.working} />

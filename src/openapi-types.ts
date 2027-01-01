@@ -271,46 +271,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/webui/bridge/consume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Exchange single-use grant through the private workspace bridge
-         * @description Gateway-only network policy; possession of the grant in JSON authorizes this call. Not an unauthenticated general login API. Body limit 4096 bytes.
-         */
-        post: operations["consumeWebUIGrant"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/webui/bridge/validate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Validate a private workspace bridge credential
-         * @description Gateway-only network policy; credential is carried in body, not bearer header. Body limit 4096 bytes.
-         */
-        post: operations["validateWebUIBridge"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -2056,57 +2016,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/internal/v1/geodata/zones/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Find account-visible zonity names for provider coverage */
-        get: operations["searchIdentityZonities"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/geodata/zones/nearby": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Find visible nearby zones for identity onboarding */
-        get: operations["findIdentityNearbyGeoZones"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/geodata/zones/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Resolve an account-visible physical zone */
-        get: operations["getIdentityGeoZone"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/host/info": {
         parameters: {
             query?: {
@@ -2275,237 +2184,6 @@ export interface paths {
          * @description Public calls must omit applianceName or send empty; nonempty name is installer-only and rejected with 400.
          */
         put: operations["applyHostMDNS"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/system-backups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create host system backup from a supplied archive
-         * @description Private host transport; control-plane internal credential or trusted Unix socket. Request archive is base64 encoded bytes, not a filesystem path. JSON body is limited to 64 MiB; invalid or oversized body returns 400.
-         */
-        post: operations["createHostSystemBackup"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/system-backups/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Inspect host backup operation */
-        get: operations["getHostSystemBackup"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/system-backups/{id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start host backup restoration */
-        post: operations["restoreHostSystemBackup"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/member-roster": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getActiveMemberRoster"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/provider-context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Private offering listener for reviewed standalone apps. The short-lived grant binds the authenticated app, account, user, provider and original method. Member data requires the reviewed roster permission, a current provider administrator, active participation and the linked Zonity. */
-        get: operations["getProviderAppContext"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/provider-statistics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read the active provider count for one operator account */
-        get: operations["getInternalProviderStatistics"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/application-principal/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resolve channel subject and issue discovery session
-         * @description Private identity listener; base64 target-generated key, JSON media type, strict 4096-byte body. This is the channel principal API, distinct from OTP session introspection.
-         */
-        post: operations["resolveChannelApplicationPrincipal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/channel/registrations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Register a platform channel for an account and audience */
-        post: operations["registerIdentityChannel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/channel/outreach/onboarding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Check outreach eligibility with explicit opt-in */
-        post: operations["prepareIdentityChannelOnboarding"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/channel/interactions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Process a channel interaction and return presentation actions */
-        post: operations["handleIdentityChannelInteraction"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/auth/principal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Resolve an application session for trusted services
-         * @description Private auth-service listener only. Bearer session token takes precedence, then provider cookie, then customer cookie. No console bearer or internal identity key is accepted as a substitute. Network isolation is required.
-         */
-        get: operations["resolveAuthSessionPrincipal"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/customer-access/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Verify customer membership for a decoded operation target
-         * @description Private identity API. The offering service supplies the authenticated principal and account, and the geo zone from the actual query or decoded request body. Historical reads do not require this admission check.
-         */
-        post: operations["checkCustomerZoneAccess"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/providers/{providerID}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["resolveProviderAccess"];
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2846,40 +2524,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/internal/v1/work/enroll-service-provider": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Register the verified identity for the Service Provider work type */
-        post: operations["enrollServiceProviderWork"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/office-context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Recheck the signed Admin Team app grant and return capabilities for one Zonity */
-        get: operations["getOfficeAppContext"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/operator/providers/zonity-office": {
         parameters: {
             query?: never;
@@ -2892,58 +2536,6 @@ export interface paths {
         put?: never;
         /** Approve, reject, appoint or revoke a Zonity Admin Team grant */
         post: operations["manageOperatorZonityOffice"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/provider-zonities/operator-office": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read the owned Zonity Admin Team for the authenticated operator service */
-        get: operations["getInternalOperatorOffice"];
-        put?: never;
-        /** Apply an operator-owned Admin Team decision */
-        post: operations["manageInternalOperatorOffice"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/provider-zonities/operator-app-grant": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Bind an authenticated operator to an owned Zonity and installed office app */
-        post: operations["mintOperatorOfficeAppGrant"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/operator-office-app-auth": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Authorize the ingress request after operator ForwardAuth */
-        get: operations["authorizeOperatorOfficeApp"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2965,27 +2557,6 @@ export interface paths {
          */
         put: operations["assignOperatorZonityAdministrator"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/provider-zonities/operator": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Resolve an owned Zonity page for operator provider administration */
-        get: operations["searchOperatorOwnedZonities"];
-        put?: never;
-        /**
-         * Verify Zonity ownership and resolve the proposed administrator's phone identity
-         * @description Resolves the phone of an existing active member of the exact Zonity.
-         */
-        post: operations["resolveOperatorZonityAdministrator"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3223,46 +2794,6 @@ export interface paths {
          * @description Requires outreach.send through the authenticated control-plane proxy. Optional channel_id must select a configured customer channel; it may be omitted only when one channel is available. Strict JSON body up to 16 KiB. sent denotes acceptance by the delivery adapter, not confirmed recipient delivery. Ineligible recipients return skipped with HTTP 200. No provider-specific channel is created.
          */
         post: operations["sendOperatorZonityOnboarding"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/channel/outreach/operator": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Private operator outreach adapter used by the control-plane proxy
-         * @description Private network boundary; the current handler checks only that the trimmed X-Appliance-Internal-Auth value has at least 32 characters. It does not compare against a configured secret. Do not expose this listener publicly or infer a cryptographically verified service identity from this check. Public callers use the separately authenticated control-plane route.
-         */
-        post: operations["sendProxiedOperatorOnboarding"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/channel/outreach/zonity-onboarding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send zonity onboarding using the private outreach key
-         * @description Requires base64 encoding of the configured 32-byte outreach key, constant-time comparison. Uses the same opt-in, channel selection and delivery flow as operator outreach.
-         */
-        post: operations["sendPrivateZonityOnboarding"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3535,265 +3066,6 @@ export interface paths {
         };
         /** Read payment screenshot */
         get: operations["providerGetPaymentEvidence"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List receiving options */
-        get: operations["appListPaymentOptions"];
-        put?: never;
-        /** Save receiving option */
-        post: operations["appSavePaymentOption"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/contexts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List collection requests */
-        get: operations["appListPaymentContexts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/credits": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List imported credits */
-        get: operations["appListPaymentCredits"];
-        put?: never;
-        /** Import incoming credit report */
-        post: operations["appImportPaymentCredits"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/contexts/{context_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read collection request */
-        get: operations["appGetPaymentContext"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/record": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record provider payment receipt */
-        post: operations["appRecordPaymentReceipt"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Adapt a legacy externally recorded receipt */
-        patch: operations["recordLegacyAppPaymentReceipt"];
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Confirm customer payment */
-        post: operations["appConfirmPaymentReceipt"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/match": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Match incoming credit */
-        post: operations["appMatchPaymentCredit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/reverse": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record payment reversal */
-        post: operations["appReversePaymentReceipt"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read payment audit history */
-        get: operations["appGetPaymentHistory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/evidence": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read payment screenshot */
-        get: operations["appGetPaymentEvidence"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/open": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Open app-authorized payment request */
-        post: operations["openAppPaymentContext"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Adapt a legacy externally recorded receipt */
-        patch: operations["openLegacyAppPaymentContext"];
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Resolve app payment context */
-        get: operations["resolveAppPaymentContext"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/zonapps/payments/effects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read durable app payment receipt effects */
-        get: operations["listAppPaymentEffects"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/provider-zonities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Validate active membership and resolve an owned Zonity */
-        get: operations["getOwnedProviderZonity"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/provider-zonities/memberships": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Resolve owned Zonities where the application user has active Resident membership */
-        get: operations["listMemberProviderZonities"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4291,24 +3563,6 @@ export interface paths {
         patch: operations["publishOperatorUnitDirectory"];
         trace?: never;
     };
-    "/internal/v1/provider-zonities/unit-directory": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read the Zonity unit directory */
-        get: operations["getInternalUnitDirectory"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Publish the Zonity unit directory */
-        patch: operations["publishInternalUnitDirectory"];
-        trace?: never;
-    };
     "/api/provider/v1/office/unit-directory": {
         parameters: {
             query?: never;
@@ -4346,6 +3600,752 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/webui/bridge/consume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange single-use grant through the private workspace bridge
+         * @description Gateway-only network policy; possession of the grant in JSON authorizes this call. Not an unauthenticated general login API. Body limit 4096 bytes.
+         */
+        post: operations["consumeWebUIGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webui/bridge/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate a private workspace bridge credential
+         * @description Gateway-only network policy; credential is carried in body, not bearer header. Body limit 4096 bytes.
+         */
+        post: operations["validateWebUIBridge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/geodata/zones/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find account-visible zonity names for provider coverage */
+        get: operations["searchIdentityZonities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/geodata/zones/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find visible nearby zones for identity onboarding */
+        get: operations["findIdentityNearbyGeoZones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/geodata/zones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve an account-visible physical zone */
+        get: operations["getIdentityGeoZone"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/system-backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create host system backup from a supplied archive
+         * @description Private host transport; control-plane internal credential or trusted Unix socket. Request archive is base64 encoded bytes, not a filesystem path. JSON body is limited to 64 MiB; invalid or oversized body returns 400.
+         */
+        post: operations["createHostSystemBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/system-backups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect host backup operation */
+        get: operations["getHostSystemBackup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/system-backups/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start host backup restoration */
+        post: operations["restoreHostSystemBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/member-roster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getActiveMemberRoster"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/provider-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Private offering listener for reviewed standalone apps. The short-lived grant binds the authenticated app, account, user, provider and original method. Member data requires the reviewed roster permission, a current provider administrator, active participation and the linked Zonity. */
+        get: operations["getProviderAppContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/provider-statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the active provider count for one operator account */
+        get: operations["getInternalProviderStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/application-principal/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve channel subject and issue discovery session
+         * @description Private identity listener; base64 target-generated key, JSON media type, strict 4096-byte body. This is the channel principal API, distinct from OTP session introspection.
+         */
+        post: operations["resolveChannelApplicationPrincipal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/channel/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a platform channel for an account and audience */
+        post: operations["registerIdentityChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/channel/outreach/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check outreach eligibility with explicit opt-in */
+        post: operations["prepareIdentityChannelOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/channel/interactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Process a channel interaction and return presentation actions */
+        post: operations["handleIdentityChannelInteraction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/auth/principal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve an application session for trusted services
+         * @description Private auth-service listener only. Bearer session token takes precedence, then provider cookie, then customer cookie. No console bearer or internal identity key is accepted as a substitute. Network isolation is required.
+         */
+        get: operations["resolveAuthSessionPrincipal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/customer-access/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify customer membership for a decoded operation target
+         * @description Private identity API. The offering service supplies the authenticated principal and account, and the geo zone from the actual query or decoded request body. Historical reads do not require this admission check.
+         */
+        post: operations["checkCustomerZoneAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/providers/{providerID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["resolveProviderAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/work/enroll-service-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register the verified identity for the Service Provider work type */
+        post: operations["enrollServiceProviderWork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/office-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recheck the signed Admin Team app grant and return capabilities for one Zonity */
+        get: operations["getOfficeAppContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/provider-zonities/operator-office": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the owned Zonity Admin Team for the authenticated operator service */
+        get: operations["getInternalOperatorOffice"];
+        put?: never;
+        /** Apply an operator-owned Admin Team decision */
+        post: operations["manageInternalOperatorOffice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/provider-zonities/operator-app-grant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bind an authenticated operator to an owned Zonity and installed office app */
+        post: operations["mintOperatorOfficeAppGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/operator-office-app-auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Authorize the ingress request after operator ForwardAuth */
+        get: operations["authorizeOperatorOfficeApp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/provider-zonities/operator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve an owned Zonity page for operator provider administration */
+        get: operations["searchOperatorOwnedZonities"];
+        put?: never;
+        /**
+         * Verify Zonity ownership and resolve the proposed administrator's phone identity
+         * @description Resolves the phone of an existing active member of the exact Zonity.
+         */
+        post: operations["resolveOperatorZonityAdministrator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/channel/outreach/operator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Private operator outreach adapter used by the control-plane proxy
+         * @description Private network boundary; the current handler checks only that the trimmed X-Appliance-Internal-Auth value has at least 32 characters. It does not compare against a configured secret. Do not expose this listener publicly or infer a cryptographically verified service identity from this check. Public callers use the separately authenticated control-plane route.
+         */
+        post: operations["sendProxiedOperatorOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/channel/outreach/zonity-onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send zonity onboarding using the private outreach key
+         * @description Requires base64 encoding of the configured 32-byte outreach key, constant-time comparison. Uses the same opt-in, channel selection and delivery flow as operator outreach.
+         */
+        post: operations["sendPrivateZonityOnboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List receiving options */
+        get: operations["appListPaymentOptions"];
+        put?: never;
+        /** Save receiving option */
+        post: operations["appSavePaymentOption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/contexts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List collection requests */
+        get: operations["appListPaymentContexts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List imported credits */
+        get: operations["appListPaymentCredits"];
+        put?: never;
+        /** Import incoming credit report */
+        post: operations["appImportPaymentCredits"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/contexts/{context_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read collection request */
+        get: operations["appGetPaymentContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record provider payment receipt */
+        post: operations["appRecordPaymentReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Adapt a legacy externally recorded receipt */
+        patch: operations["recordLegacyAppPaymentReceipt"];
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm customer payment */
+        post: operations["appConfirmPaymentReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match incoming credit */
+        post: operations["appMatchPaymentCredit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record payment reversal */
+        post: operations["appReversePaymentReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read payment audit history */
+        get: operations["appGetPaymentHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/provider/contexts/{context_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read payment screenshot */
+        get: operations["appGetPaymentEvidence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open app-authorized payment request */
+        post: operations["openAppPaymentContext"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Adapt a legacy externally recorded receipt */
+        patch: operations["openLegacyAppPaymentContext"];
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve app payment context */
+        get: operations["resolveAppPaymentContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/zonapps/payments/effects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read durable app payment receipt effects */
+        get: operations["listAppPaymentEffects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/provider-zonities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Validate active membership and resolve an owned Zonity */
+        get: operations["getOwnedProviderZonity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/provider-zonities/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve owned Zonities where the application user has active Resident membership */
+        get: operations["listMemberProviderZonities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/v1/provider-zonities/unit-directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the Zonity unit directory */
+        get: operations["getInternalUnitDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Publish the Zonity unit directory */
+        patch: operations["publishInternalUnitDirectory"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4357,30 +4357,7 @@ export interface components {
             provider_statistics_available: boolean;
             recent_pending_requests: components["schemas"]["OfferingAccessRequest"][];
         };
-        IdentityChannelSubject: {
-            operator_account_id: string;
-            channel_id: string;
-            subject_id: string;
-            phone?: string;
-        };
-        IdentityChannelRegistration: {
-            operator_account_id: string;
-            channel_id: string;
-            audience: string;
-            auto_register?: boolean;
-            enabled?: boolean;
-        };
         EmptyAuthResult: Record<string, never>;
-        AuthSessionPrincipal: {
-            application_user_id: string;
-            operator_account_id: string;
-            channel_id: string;
-            audience: string;
-            auth_method: string;
-            roles: string[];
-            permissions: string[];
-            zone_scopes: string[];
-        };
         /** @enum {string} */
         IdentityZoneType: "residential" | "commercial";
         /**
@@ -4685,17 +4662,6 @@ export interface components {
             };
             /** Format: date-time */
             updated_at?: string;
-        };
-        ProviderAccess: {
-            provider_type: components["schemas"]["ProviderType"];
-            /** @description Zonities linked through verified internal-management authorization. Empty for an external provider. */
-            managed_zonities: components["schemas"]["ManagedProviderZonity"][];
-            provider_id: string;
-            operator_account_id: string;
-            name: string;
-            role?: string;
-            active: boolean;
-            settings?: components["schemas"]["ProviderSettings"];
         };
         OfferingOrderStatistics: {
             catalog_slug: string;
@@ -5278,20 +5244,6 @@ export interface components {
             /** @enum {string} */
             access_scope: "operator" | "platform_shared";
         };
-        GeoNearbyZone: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            operator_account_id: string;
-            /** @enum {string} */
-            zone_type: "residential" | "commercial";
-            /** @enum {string} */
-            access_scope: "operator" | "platform_shared";
-            latitude: number;
-            longitude: number;
-            distance_km: number;
-            inside_boundary: boolean;
-        };
         GeoSnapshotManifest: {
             /** @constant */
             schemaVersion: 1;
@@ -5408,34 +5360,6 @@ export interface components {
             supportedCapable: boolean;
             advertisedName?: string;
             message?: string;
-        };
-        ProviderAppContext: {
-            app: string;
-            account: string;
-            user: string;
-            provider: string;
-            /** @enum {string} */
-            method: "GET" | "POST" | "PATCH";
-            name: string;
-            /** @enum {string} */
-            provider_type: "internal" | "external";
-            /** @enum {string} */
-            role: "provider-admin" | "provider-operator";
-            zonities: {
-                id: string;
-                name: string;
-            }[];
-            /** @enum {string} */
-            participation: "allowed" | "denied" | "unavailable" | "not_checked";
-            roster?: components["schemas"]["ActiveMemberRoster"];
-        };
-        ActiveMemberRoster: {
-            zonity_name: string;
-            members: components["schemas"]["ActiveRosterMember"][];
-        };
-        ActiveRosterMember: {
-            id: string;
-            phone_suffix: string;
         };
         ProviderZonityPriceOverride: {
             geo_zone_id: string;
@@ -5927,19 +5851,6 @@ export interface components {
             qr_image?: string;
             inspect_only?: boolean;
         };
-        PaymentPayable: {
-            /** @enum {string} */
-            payee_kind: "provider" | "office";
-            payee_id: string;
-            app: string;
-            business_ref: string;
-            customer_id: string;
-            purpose: string;
-            payee_name: string;
-            /** Format: int64 */
-            due_minor: number;
-            partial: boolean;
-        };
         PaymentContext: {
             id: string;
             /** @enum {string} */
@@ -6075,46 +5986,6 @@ export interface components {
             order_id?: string;
             currency?: string;
         };
-        AppPaymentReceipt: {
-            id: string;
-            context_id: string;
-            /** Format: int64 */
-            amount_minor: number;
-            /** @enum {string} */
-            method: "cash" | "upi" | "external";
-            option_id?: string;
-            upi_id?: string;
-            recipient_name?: string;
-            /** @enum {string} */
-            state: "started" | "reported" | "confirmed" | "reversed";
-            /** @enum {string} */
-            origin: "customer" | "provider";
-            initiated_by: string;
-            /** Format: date-time */
-            initiated_at: string;
-            reference?: string;
-            confirmed_by?: string;
-            confirmation?: string;
-            /** Format: date-time */
-            received_at?: string;
-            /** Format: date-time */
-            confirmed_at?: string;
-            has_evidence: boolean;
-            business_ref: string;
-            customer_id: string;
-        };
-        AppPaymentOpenInput: {
-            /** @enum {string} */
-            payee_kind: "provider" | "office";
-            payee_id: string;
-            business_ref: string;
-            customer_id: string;
-            purpose: string;
-            payee_name: string;
-            /** Format: int64 */
-            due_minor: number;
-            partial: boolean;
-        };
         /** Format: uuid */
         ProviderSetupZonityID: string;
         ManagedProviderZonity: {
@@ -6212,17 +6083,137 @@ export interface components {
         MemberUnitSelection: {
             unit_id: string;
         };
+        IdentityChannelSubject: {
+            operator_account_id: string;
+            channel_id: string;
+            subject_id: string;
+            phone?: string;
+        };
+        IdentityChannelRegistration: {
+            operator_account_id: string;
+            channel_id: string;
+            audience: string;
+            auto_register?: boolean;
+            enabled?: boolean;
+        };
+        AuthSessionPrincipal: {
+            application_user_id: string;
+            operator_account_id: string;
+            channel_id: string;
+            audience: string;
+            auth_method: string;
+            roles: string[];
+            permissions: string[];
+            zone_scopes: string[];
+        };
+        ProviderAccess: {
+            provider_type: components["schemas"]["ProviderType"];
+            /** @description Zonities linked through verified internal-management authorization. Empty for an external provider. */
+            managed_zonities: components["schemas"]["ManagedProviderZonity"][];
+            provider_id: string;
+            operator_account_id: string;
+            name: string;
+            role?: string;
+            active: boolean;
+            settings?: components["schemas"]["ProviderSettings"];
+        };
+        GeoNearbyZone: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            operator_account_id: string;
+            /** @enum {string} */
+            zone_type: "residential" | "commercial";
+            /** @enum {string} */
+            access_scope: "operator" | "platform_shared";
+            latitude: number;
+            longitude: number;
+            distance_km: number;
+            inside_boundary: boolean;
+        };
+        ProviderAppContext: {
+            app: string;
+            account: string;
+            user: string;
+            provider: string;
+            /** @enum {string} */
+            method: "GET" | "POST" | "PATCH";
+            name: string;
+            /** @enum {string} */
+            provider_type: "internal" | "external";
+            /** @enum {string} */
+            role: "provider-admin" | "provider-operator";
+            zonities: {
+                id: string;
+                name: string;
+            }[];
+            /** @enum {string} */
+            participation: "allowed" | "denied" | "unavailable" | "not_checked";
+            roster?: components["schemas"]["ActiveMemberRoster"];
+        };
+        ActiveMemberRoster: {
+            zonity_name: string;
+            members: components["schemas"]["ActiveRosterMember"][];
+        };
+        ActiveRosterMember: {
+            id: string;
+            phone_suffix: string;
+        };
+        PaymentPayable: {
+            /** @enum {string} */
+            payee_kind: "provider" | "office";
+            payee_id: string;
+            app: string;
+            business_ref: string;
+            customer_id: string;
+            purpose: string;
+            payee_name: string;
+            /** Format: int64 */
+            due_minor: number;
+            partial: boolean;
+        };
+        AppPaymentReceipt: {
+            id: string;
+            context_id: string;
+            /** Format: int64 */
+            amount_minor: number;
+            /** @enum {string} */
+            method: "cash" | "upi" | "external";
+            option_id?: string;
+            upi_id?: string;
+            recipient_name?: string;
+            /** @enum {string} */
+            state: "started" | "reported" | "confirmed" | "reversed";
+            /** @enum {string} */
+            origin: "customer" | "provider";
+            initiated_by: string;
+            /** Format: date-time */
+            initiated_at: string;
+            reference?: string;
+            confirmed_by?: string;
+            confirmation?: string;
+            /** Format: date-time */
+            received_at?: string;
+            /** Format: date-time */
+            confirmed_at?: string;
+            has_evidence: boolean;
+            business_ref: string;
+            customer_id: string;
+        };
+        AppPaymentOpenInput: {
+            /** @enum {string} */
+            payee_kind: "provider" | "office";
+            payee_id: string;
+            business_ref: string;
+            customer_id: string;
+            purpose: string;
+            payee_name: string;
+            /** Format: int64 */
+            due_minor: number;
+            partial: boolean;
+        };
     };
     responses: {
-        /** @description Private identity request rejected; status distinguishes invalid input, credential, policy, media type, conflict or dependency failure. */
-        IdentityPrivateError: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/problem+json": components["schemas"]["Problem"];
-            };
-        };
         /** @description Portable desired-state revision. */
         InventoryConfigurationRevision: {
             headers: {
@@ -6543,24 +6534,6 @@ export interface components {
                 "application/json": components["schemas"]["HostMDNSStatus"];
             };
         };
-        /** @description Host backup operation state. */
-        HostSystemBackupState: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    id: string;
-                    status: string;
-                    message?: string;
-                    recoverySetPath?: string;
-                    /** Format: date-time */
-                    createdAt: string;
-                    /** Format: date-time */
-                    updatedAt: string;
-                };
-            };
-        };
         /** @description The appointment request is pending operator approval or the active assignment is approved. */
         OfficeApproval: {
             headers: {
@@ -6625,19 +6598,6 @@ export interface components {
                 "text/plain": string;
             };
         };
-        /** @description Owned Zonity search page with adjacent offsets when available. */
-        ManagedProviderZonities: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    zonities: components["schemas"]["ManagedProviderZonity"][];
-                    next_offset?: number;
-                    previous_offset?: number;
-                };
-            };
-        };
         /** @description Zonities available for setup and the caller's active membership status. */
         MemberProviderZonities: {
             headers: {
@@ -6660,6 +6620,46 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Private identity request rejected; status distinguishes invalid input, credential, policy, media type, conflict or dependency failure. */
+        IdentityPrivateError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Host backup operation state. */
+        HostSystemBackupState: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    id: string;
+                    status: string;
+                    message?: string;
+                    recoverySetPath?: string;
+                    /** Format: date-time */
+                    createdAt: string;
+                    /** Format: date-time */
+                    updatedAt: string;
+                };
+            };
+        };
+        /** @description Owned Zonity search page with adjacent offsets when available. */
+        ManagedProviderZonities: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    zonities: components["schemas"]["ManagedProviderZonity"][];
+                    next_offset?: number;
+                    previous_offset?: number;
+                };
+            };
+        };
     };
     parameters: {
         /** @description Must exactly equal the configured origin for this audience. */
@@ -6669,21 +6669,21 @@ export interface components {
         FoundationCursor: string;
         FoundationStatus: "pending" | "approved" | "rejected";
         FoundationEnabled: boolean;
-        InferenceModelId: string;
         TokenID: string;
         OperatorUserID: string;
         OperatorTokenID: string;
         GrantID: string;
         RepositoryPath: string;
         ProfileId: string;
+        /** @description Offset returned by the previous result page. */
+        ProviderZonityOffset: number;
+        UnitDirectoryZonity: components["schemas"]["ProviderSetupZonityID"];
+        InferenceModelId: string;
         /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
         GeoIdentityAccount: string;
         ProviderZonityAccount: string;
-        /** @description Offset returned by the previous result page. */
-        ProviderZonityOffset: number;
         /** @description Canonical phone-backed application user ID whose active membership is checked. */
         ProviderZonityMember: string;
-        UnitDirectoryZonity: components["schemas"]["ProviderSetupZonityID"];
     };
     requestBodies: {
         OTPChallengeInput: {
@@ -7131,69 +7131,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-        };
-    };
-    consumeWebUIGrant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    grant: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Private workspace bridge credential and identity. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        bridge: string;
-                        operatorUserId: string;
-                        displayName: string;
-                    };
-                };
-            };
-            400: components["responses"]["ValidationProblem"];
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    validateWebUIBridge: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    bridge: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Workspace identity. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        operatorUserId: string;
-                        displayName: string;
-                    };
-                };
-            };
-            400: components["responses"]["ValidationProblem"];
-            401: components["responses"]["Unauthorized"];
         };
     };
     listRoles: {
@@ -10447,109 +10384,6 @@ export interface operations {
             502: components["responses"]["GeoProxyError"];
         };
     };
-    searchIdentityZonities: {
-        parameters: {
-            query?: {
-                q?: string;
-                limit?: number;
-                offset?: number;
-                /** @description Required with radius_km. */
-                latitude?: number;
-                /** @description Required with radius_km. */
-                longitude?: number;
-                /** @description Select distance-ordered search around the supplied coordinates. */
-                radius_km?: number;
-                /** @description Include details for up to 100 comma-separated account-visible IDs in distance mode. */
-                selected?: string;
-                /** @description Restrict distance-mode results before pagination to up to 100 comma-separated Zonity IDs. */
-                ids?: string;
-                /** @description Limit results to Zonities owned by the account. */
-                owned_only?: boolean;
-            };
-            header?: {
-                /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
-                "X-Application-Operator-Account-ID"?: components["parameters"]["GeoIdentityAccount"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Scoped zonity names and total count. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferingZonityPage"];
-                };
-            };
-            400: components["responses"]["GeoTextError"];
-            401: components["responses"]["GeoTextError"];
-            503: components["responses"]["GeoTextError"];
-        };
-    };
-    findIdentityNearbyGeoZones: {
-        parameters: {
-            query: {
-                latitude: number;
-                longitude: number;
-                radius_km: number;
-                limit?: number;
-                offset?: number;
-            };
-            header?: {
-                /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
-                "X-Application-Operator-Account-ID"?: components["parameters"]["GeoIdentityAccount"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Distance-ordered visible nearby zones. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GeoNearbyZone"][];
-                };
-            };
-            400: components["responses"]["GeoTextError"];
-            401: components["responses"]["GeoTextError"];
-            503: components["responses"]["GeoTextError"];
-        };
-    };
-    getIdentityGeoZone: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
-                "X-Application-Operator-Account-ID"?: components["parameters"]["GeoIdentityAccount"];
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Visible zone; distance is zero and inside_boundary false for this direct lookup. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GeoNearbyZone"];
-                };
-            };
-            400: components["responses"]["GeoTextError"];
-            401: components["responses"]["GeoTextError"];
-            404: components["responses"]["GeoTextError"];
-            503: components["responses"]["GeoTextError"];
-        };
-    };
     getHostInfo: {
         parameters: {
             query?: {
@@ -10837,482 +10671,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             500: components["responses"]["HostAgentFailure"];
             502: components["responses"]["HostProxyFailure"];
-        };
-    };
-    createHostSystemBackup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    archive?: string;
-                };
-            };
-        };
-        responses: {
-            202: components["responses"]["HostSystemBackupState"];
-            400: components["responses"]["HostAgentFailure"];
-            401: components["responses"]["HostAgentFailure"];
-        };
-    };
-    getHostSystemBackup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["HostSystemBackupState"];
-            401: components["responses"]["HostAgentFailure"];
-            404: components["responses"]["HostAgentFailure"];
-        };
-    };
-    restoreHostSystemBackup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            202: components["responses"]["HostSystemBackupState"];
-            400: components["responses"]["HostAgentFailure"];
-            401: components["responses"]["HostAgentFailure"];
-        };
-    };
-    getActiveMemberRoster: {
-        parameters: {
-            query: {
-                operator_account_id: string;
-                zonity_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Owned Zonity name and active members with masked phone suffixes. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActiveMemberRoster"];
-                };
-            };
-            /** @description Invalid request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            /** @description The owned Zonity is unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Member roster exceeds the supported size. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Member roster dependency unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getProviderAppContext: {
-        parameters: {
-            query?: {
-                /** @description A linked Zonity to include an authorized roster for. */
-                roster_zonity_id?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Verified provider and offering facts and the roster if authorized and requested. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProviderAppContext"];
-                };
-            };
-            403: components["responses"]["Forbidden"];
-            /** @description The requested roster's Zonity is unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Member roster exceeds the supported size. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Provider verification or member roster unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getInternalProviderStatistics: {
-        parameters: {
-            query: {
-                operator_account_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Authoritative provider count. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        operator_account_id: string;
-                        provider_count: number;
-                    };
-                };
-            };
-            400: components["responses"]["ValidationProblem"];
-            403: components["responses"]["Forbidden"];
-            /** @description Provider owner unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    resolveChannelApplicationPrincipal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IdentityChannelSubject"];
-            };
-        };
-        responses: {
-            /** @description Discovery session and channel principal. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        session_token: string;
-                        discovery_url?: string;
-                        principal: components["schemas"]["AuthSessionPrincipal"] & {
-                            /** Format: date-time */
-                            expires_at: string;
-                            subject_id?: string;
-                            session_id?: string;
-                            discovery_url?: string;
-                        };
-                    };
-                };
-            };
-            400: components["responses"]["IdentityPrivateError"];
-            401: components["responses"]["IdentityPrivateError"];
-            403: components["responses"]["IdentityPrivateError"];
-            415: components["responses"]["IdentityPrivateError"];
-            503: components["responses"]["IdentityPrivateError"];
-        };
-    };
-    registerIdentityChannel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IdentityChannelRegistration"];
-            };
-        };
-        responses: {
-            /** @description Normalized registration. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityChannelRegistration"];
-                };
-            };
-            400: components["responses"]["IdentityPrivateError"];
-            401: components["responses"]["IdentityPrivateError"];
-            409: components["responses"]["IdentityPrivateError"];
-            415: components["responses"]["IdentityPrivateError"];
-            503: components["responses"]["IdentityPrivateError"];
-        };
-    };
-    prepareIdentityChannelOnboarding: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    operator_account_id: string;
-                    channel_id: string;
-                    phone: string;
-                    opt_in_confirmed: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Eligibility decision; this call itself does not send a message. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        eligible: boolean;
-                        user_state: string;
-                        reason?: string;
-                    };
-                };
-            };
-            400: components["responses"]["IdentityPrivateError"];
-            401: components["responses"]["IdentityPrivateError"];
-            403: components["responses"]["IdentityPrivateError"];
-            415: components["responses"]["IdentityPrivateError"];
-            503: components["responses"]["IdentityPrivateError"];
-        };
-    };
-    handleIdentityChannelInteraction: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IdentityChannelSubject"] & {
-                    event_id?: string;
-                    kind?: string;
-                    text?: string;
-                    action_id?: string;
-                    latitude?: number | null;
-                    longitude?: number | null;
-                };
-            };
-        };
-        responses: {
-            /** @description Channel state and adapter-neutral actions. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        user_state: string;
-                        context_state: string;
-                        actions: {
-                            kind: string;
-                            text?: string;
-                            buttons?: {
-                                id: string;
-                                title: string;
-                            }[];
-                            rows?: {
-                                id: string;
-                                title: string;
-                                description?: string;
-                            }[];
-                        }[] | null;
-                    };
-                };
-            };
-            400: components["responses"]["IdentityPrivateError"];
-            401: components["responses"]["IdentityPrivateError"];
-            403: components["responses"]["IdentityPrivateError"];
-            415: components["responses"]["IdentityPrivateError"];
-            503: components["responses"]["IdentityPrivateError"];
-        };
-    };
-    resolveAuthSessionPrincipal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Resolved principal; auth-service does not populate identity expires_at, subject_id or session_id. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuthSessionPrincipal"];
-                };
-            };
-            401: components["responses"]["ApplicationAuthUnauthorized"];
-            503: components["responses"]["ApplicationAuthUnavailable"];
-        };
-    };
-    checkCustomerZoneAccess: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    user_id: string;
-                    operator_account_id: string;
-                    geo_zone_id: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Active customer membership and authoritative zone visibility verified. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid customer access request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid private service credential or customer access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Identity or authoritative zone verification unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    resolveProviderAccess: {
-        parameters: {
-            query?: {
-                actor_id?: string;
-            };
-            header?: never;
-            path: {
-                providerID: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProviderAccess"];
-                };
-            };
-            /** @description Invalid request. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            /** @description Resource not found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description State or version conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Authoritative dependency unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
         };
     };
     listCustomerMenus: {
@@ -13802,82 +13160,6 @@ export interface operations {
             503: components["responses"]["OfficeFailure"];
         };
     };
-    enrollServiceProviderWork: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    application_user_id: string;
-                };
-            };
-        };
-        responses: {
-            /** @description The Service Provider work type is registered for the identity. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        work_type: "service-provider";
-                    };
-                };
-            };
-            400: components["responses"]["OfficeFailure"];
-            403: components["responses"]["OfficeFailure"];
-            409: components["responses"]["OfficeFailure"];
-            415: components["responses"]["OfficeFailure"];
-            503: components["responses"]["OfficeFailure"];
-        };
-    };
-    getOfficeAppContext: {
-        parameters: {
-            query?: {
-                /** @description Requires the Admin Team roster capability and must match the signed grant. */
-                roster_zonity_id?: components["schemas"]["ProviderSetupZonityID"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Admin Team capabilities scoped to the app, Zonity, account, actor and method. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        app: string;
-                        account: string;
-                        user: string;
-                        /** @enum {string} */
-                        method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-                        zonity: components["schemas"]["ManagedProviderZonity"];
-                        permissions: ("office.app.use" | "office.app.manage" | "office.roster.read")[];
-                        roster?: {
-                            zonity_name: string;
-                            members: {
-                                id: string;
-                                phone_suffix: string;
-                            }[];
-                        };
-                    };
-                };
-            };
-            403: components["responses"]["OfficeFailure"];
-            404: components["responses"]["OfficeFailure"];
-            409: components["responses"]["OfficeFailure"];
-            503: components["responses"]["OfficeFailure"];
-        };
-    };
     getOperatorZonityOffice: {
         parameters: {
             query: {
@@ -13942,133 +13224,6 @@ export interface operations {
             503: components["responses"]["OfficeFailure"];
         };
     };
-    getInternalOperatorOffice: {
-        parameters: {
-            query: {
-                zonity_id: components["parameters"]["UnitDirectoryZonity"];
-                operator_account_id: string;
-                actor_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Current Zonity Admin Team and requests. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OperatorOfficeView"];
-                };
-            };
-            400: components["responses"]["OfficeFailure"];
-            401: components["responses"]["OfficeFailure"];
-            403: components["responses"]["OfficeFailure"];
-            404: components["responses"]["OfficeFailure"];
-            409: components["responses"]["OfficeFailure"];
-            415: components["responses"]["OfficeFailure"];
-            422: components["responses"]["OfficeFailure"];
-            503: components["responses"]["OfficeFailure"];
-        };
-    };
-    manageInternalOperatorOffice: {
-        parameters: {
-            query: {
-                zonity_id: components["parameters"]["UnitDirectoryZonity"];
-                operator_account_id: string;
-                actor_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OperatorOfficeAction"];
-            };
-        };
-        responses: {
-            /** @description Current Zonity Admin Team and requests. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OperatorOfficeView"];
-                };
-            };
-            400: components["responses"]["OfficeFailure"];
-            401: components["responses"]["OfficeFailure"];
-            403: components["responses"]["OfficeFailure"];
-            404: components["responses"]["OfficeFailure"];
-            409: components["responses"]["OfficeFailure"];
-            415: components["responses"]["OfficeFailure"];
-            422: components["responses"]["OfficeFailure"];
-            503: components["responses"]["OfficeFailure"];
-        };
-    };
-    mintOperatorOfficeAppGrant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    account: string;
-                    actor: string;
-                    zonity_id: components["schemas"]["ProviderSetupZonityID"];
-                    app: string;
-                    /** @enum {string} */
-                    method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-                };
-            };
-        };
-        responses: {
-            /** @description A short-lived operator-office grant. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        grant: string;
-                    };
-                };
-            };
-            400: components["responses"]["OfficeFailure"];
-            403: components["responses"]["OfficeFailure"];
-            404: components["responses"]["OfficeFailure"];
-            405: components["responses"]["OfficeFailure"];
-            415: components["responses"]["OfficeFailure"];
-            503: components["responses"]["OfficeFailure"];
-        };
-    };
-    authorizeOperatorOfficeApp: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Scoped operator-office grant in the response header. */
-            200: {
-                headers: {
-                    "X-Zonapp-Provider-Grant"?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            403: components["responses"]["OfficeFailure"];
-        };
-    };
     listOperatorZonityAdministrators: {
         parameters: {
             query?: {
@@ -14129,63 +13284,6 @@ export interface operations {
             404: components["responses"]["ProviderSetupFailure"];
             409: components["responses"]["ProviderSetupFailure"];
             415: components["responses"]["ProviderSetupFailure"];
-            503: components["responses"]["ProviderSetupFailure"];
-        };
-    };
-    searchOperatorOwnedZonities: {
-        parameters: {
-            query: {
-                operator_account_id: components["parameters"]["ProviderZonityAccount"];
-                q?: string;
-                /** @description Offset returned by the previous result page. */
-                offset?: components["parameters"]["ProviderZonityOffset"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["ManagedProviderZonities"];
-            400: components["responses"]["ProviderSetupFailure"];
-            403: components["responses"]["ProviderSetupFailure"];
-            503: components["responses"]["ProviderSetupFailure"];
-        };
-    };
-    resolveOperatorZonityAdministrator: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    operator_account_id: string;
-                    zonity_id: components["schemas"]["ProviderSetupZonityID"];
-                    phone: components["schemas"]["ZonityAdministratorPhone"];
-                };
-            };
-        };
-        responses: {
-            /** @description Verified owned Zonity and canonical phone identity. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        zonity: components["schemas"]["ManagedProviderZonity"];
-                        application_user_id: string;
-                    };
-                };
-            };
-            400: components["responses"]["ProviderSetupFailure"];
-            403: components["responses"]["ProviderSetupFailure"];
-            404: components["responses"]["ProviderSetupFailure"];
-            409: components["responses"]["ProviderSetupFailure"];
-            422: components["responses"]["ProviderSetupFailure"];
             503: components["responses"]["ProviderSetupFailure"];
         };
     };
@@ -15020,40 +14118,6 @@ export interface operations {
             403: components["responses"]["OutreachForbidden"];
             415: components["responses"]["OutreachTextFailure"];
             502: components["responses"]["OutreachUpstreamOrProxyFailure"];
-            503: components["responses"]["OutreachTextFailure"];
-        };
-    };
-    sendProxiedOperatorOnboarding: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["OutreachOnboardingInput"];
-        responses: {
-            200: components["responses"]["OutreachOnboardingResult"];
-            400: components["responses"]["OutreachTextFailure"];
-            403: components["responses"]["OutreachTextFailure"];
-            415: components["responses"]["OutreachTextFailure"];
-            502: components["responses"]["OutreachTextFailure"];
-            503: components["responses"]["OutreachTextFailure"];
-        };
-    };
-    sendPrivateZonityOnboarding: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: components["requestBodies"]["OutreachOnboardingInput"];
-        responses: {
-            200: components["responses"]["OutreachOnboardingResult"];
-            400: components["responses"]["OutreachTextFailure"];
-            403: components["responses"]["OutreachTextFailure"];
-            415: components["responses"]["OutreachTextFailure"];
-            502: components["responses"]["OutreachTextFailure"];
             503: components["responses"]["OutreachTextFailure"];
         };
     };
@@ -16641,1538 +15705,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-        };
-    };
-    appListPaymentOptions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentOption"][];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appSavePaymentOption: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentOptionInput"];
-            };
-        };
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentOption"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appListPaymentContexts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentContext"][];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appListPaymentCredits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentCredit"][];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appImportPaymentCredits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentImportInput"];
-            };
-        };
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentCredit"][];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appGetPaymentContext: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                context_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentView"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appRecordPaymentReceipt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                context_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentRecordInput"];
-            };
-        };
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentReceipt"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    recordLegacyAppPaymentReceipt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                context_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentRecordInput"];
-            };
-        };
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentReceipt"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appConfirmPaymentReceipt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                context_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentConfirmInput"];
-            };
-        };
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentReceipt"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appMatchPaymentCredit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                context_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentMatchInput"];
-            };
-        };
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentCredit"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appReversePaymentReceipt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                context_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaymentReverseInput"];
-            };
-        };
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentReceipt"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appGetPaymentHistory: {
-        parameters: {
-            query: {
-                receipt_id: string;
-            };
-            header?: never;
-            path: {
-                context_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentEvent"][];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    appGetPaymentEvidence: {
-        parameters: {
-            query: {
-                receipt_id: string;
-            };
-            header?: never;
-            path: {
-                context_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/png": string;
-                    "image/jpeg": string;
-                    "image/webp": string;
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    openAppPaymentContext: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AppPaymentOpenInput"];
-            };
-        };
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentContext"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    openLegacyAppPaymentContext: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AppPaymentOpenInput"];
-            };
-        };
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaymentContext"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    resolveAppPaymentContext: {
-        parameters: {
-            query: {
-                business_ref: string;
-                customer_id?: string;
-                payee_kind?: string;
-                payee_id?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        receipts: components["schemas"]["PaymentReceipt"][];
-                        context?: components["schemas"]["PaymentContext"];
-                        options?: components["schemas"]["PaymentOption"][];
-                    };
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    listAppPaymentEffects: {
-        parameters: {
-            query: {
-                business_ref: string[];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful payment operation. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppPaymentReceipt"][];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Payment request rejected or unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    getOwnedProviderZonity: {
-        parameters: {
-            query: {
-                operator_account_id: components["parameters"]["ProviderZonityAccount"];
-                zonity_id: components["schemas"]["ProviderSetupZonityID"];
-                /** @description Canonical phone-backed application user ID whose active membership is checked. */
-                application_user_id: components["parameters"]["ProviderZonityMember"];
-                /** @description Require an active Resident membership for self-setup. Omit for an active membership of any type. */
-                membership_type?: "resident";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Authoritative Zonity identity. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ManagedProviderZonity"];
-                };
-            };
-            400: components["responses"]["ProviderSetupFailure"];
-            403: components["responses"]["ProviderSetupFailure"];
-            404: components["responses"]["ProviderSetupFailure"];
-            422: components["responses"]["ProviderSetupFailure"];
-            503: components["responses"]["ProviderSetupFailure"];
-        };
-    };
-    listMemberProviderZonities: {
-        parameters: {
-            query: {
-                operator_account_id: components["parameters"]["ProviderZonityAccount"];
-                /** @description Canonical phone-backed application user ID whose active membership is checked. */
-                application_user_id: components["parameters"]["ProviderZonityMember"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: components["responses"]["MemberProviderZonities"];
-            400: components["responses"]["ProviderSetupFailure"];
-            403: components["responses"]["ProviderSetupFailure"];
-            404: components["responses"]["ProviderSetupFailure"];
-            503: components["responses"]["ProviderSetupFailure"];
         };
     };
     getProviderAuthCapabilities: {
@@ -20152,70 +17684,6 @@ export interface operations {
             503: components["responses"]["OfficeFailure"];
         };
     };
-    getInternalUnitDirectory: {
-        parameters: {
-            query: {
-                zonity_id: components["parameters"]["UnitDirectoryZonity"];
-                operator_account_id: string;
-                actor_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Current directory or saved selection. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ZonityUnitDirectory"];
-                };
-            };
-            400: components["responses"]["OfficeFailure"];
-            401: components["responses"]["OfficeFailure"];
-            403: components["responses"]["OfficeFailure"];
-            404: components["responses"]["OfficeFailure"];
-            503: components["responses"]["OfficeFailure"];
-        };
-    };
-    publishInternalUnitDirectory: {
-        parameters: {
-            query: {
-                zonity_id: components["parameters"]["UnitDirectoryZonity"];
-                operator_account_id: string;
-                actor_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ZonityUnitDirectory"];
-            };
-        };
-        responses: {
-            /** @description Current directory or saved selection. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ZonityUnitDirectory"];
-                };
-            };
-            400: components["responses"]["OfficeFailure"];
-            401: components["responses"]["OfficeFailure"];
-            403: components["responses"]["OfficeFailure"];
-            404: components["responses"]["OfficeFailure"];
-            409: components["responses"]["OfficeFailure"];
-            415: components["responses"]["OfficeFailure"];
-            503: components["responses"]["OfficeFailure"];
-        };
-    };
     getOfficeUnitDirectory: {
         parameters: {
             query: {
@@ -20371,6 +17839,2538 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberUnitReportResult"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    consumeWebUIGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    grant: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Private workspace bridge credential and identity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bridge: string;
+                        operatorUserId: string;
+                        displayName: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationProblem"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    validateWebUIBridge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bridge: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Workspace identity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operatorUserId: string;
+                        displayName: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationProblem"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    searchIdentityZonities: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+                offset?: number;
+                /** @description Required with radius_km. */
+                latitude?: number;
+                /** @description Required with radius_km. */
+                longitude?: number;
+                /** @description Select distance-ordered search around the supplied coordinates. */
+                radius_km?: number;
+                /** @description Include details for up to 100 comma-separated account-visible IDs in distance mode. */
+                selected?: string;
+                /** @description Restrict distance-mode results before pagination to up to 100 comma-separated Zonity IDs. */
+                ids?: string;
+                /** @description Limit results to Zonities owned by the account. */
+                owned_only?: boolean;
+            };
+            header?: {
+                /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
+                "X-Application-Operator-Account-ID"?: components["parameters"]["GeoIdentityAccount"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped zonity names and total count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferingZonityPage"];
+                };
+            };
+            400: components["responses"]["GeoTextError"];
+            401: components["responses"]["GeoTextError"];
+            503: components["responses"]["GeoTextError"];
+        };
+    };
+    findIdentityNearbyGeoZones: {
+        parameters: {
+            query: {
+                latitude: number;
+                longitude: number;
+                radius_km: number;
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
+                "X-Application-Operator-Account-ID"?: components["parameters"]["GeoIdentityAccount"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Distance-ordered visible nearby zones. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoNearbyZone"][];
+                };
+            };
+            400: components["responses"]["GeoTextError"];
+            401: components["responses"]["GeoTextError"];
+            503: components["responses"]["GeoTextError"];
+        };
+    };
+    getIdentityGeoZone: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
+                "X-Application-Operator-Account-ID"?: components["parameters"]["GeoIdentityAccount"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Visible zone; distance is zero and inside_boundary false for this direct lookup. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoNearbyZone"];
+                };
+            };
+            400: components["responses"]["GeoTextError"];
+            401: components["responses"]["GeoTextError"];
+            404: components["responses"]["GeoTextError"];
+            503: components["responses"]["GeoTextError"];
+        };
+    };
+    createHostSystemBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    archive?: string;
+                };
+            };
+        };
+        responses: {
+            202: components["responses"]["HostSystemBackupState"];
+            400: components["responses"]["HostAgentFailure"];
+            401: components["responses"]["HostAgentFailure"];
+        };
+    };
+    getHostSystemBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["HostSystemBackupState"];
+            401: components["responses"]["HostAgentFailure"];
+            404: components["responses"]["HostAgentFailure"];
+        };
+    };
+    restoreHostSystemBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: components["responses"]["HostSystemBackupState"];
+            400: components["responses"]["HostAgentFailure"];
+            401: components["responses"]["HostAgentFailure"];
+        };
+    };
+    getActiveMemberRoster: {
+        parameters: {
+            query: {
+                operator_account_id: string;
+                zonity_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Owned Zonity name and active members with masked phone suffixes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiveMemberRoster"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description The owned Zonity is unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Member roster exceeds the supported size. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Member roster dependency unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProviderAppContext: {
+        parameters: {
+            query?: {
+                /** @description A linked Zonity to include an authorized roster for. */
+                roster_zonity_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verified provider and offering facts and the roster if authorized and requested. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderAppContext"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description The requested roster's Zonity is unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Member roster exceeds the supported size. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Provider verification or member roster unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getInternalProviderStatistics: {
+        parameters: {
+            query: {
+                operator_account_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authoritative provider count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operator_account_id: string;
+                        provider_count: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationProblem"];
+            403: components["responses"]["Forbidden"];
+            /** @description Provider owner unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resolveChannelApplicationPrincipal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityChannelSubject"];
+            };
+        };
+        responses: {
+            /** @description Discovery session and channel principal. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        session_token: string;
+                        discovery_url?: string;
+                        principal: components["schemas"]["AuthSessionPrincipal"] & {
+                            /** Format: date-time */
+                            expires_at: string;
+                            subject_id?: string;
+                            session_id?: string;
+                            discovery_url?: string;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["IdentityPrivateError"];
+            401: components["responses"]["IdentityPrivateError"];
+            403: components["responses"]["IdentityPrivateError"];
+            415: components["responses"]["IdentityPrivateError"];
+            503: components["responses"]["IdentityPrivateError"];
+        };
+    };
+    registerIdentityChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityChannelRegistration"];
+            };
+        };
+        responses: {
+            /** @description Normalized registration. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityChannelRegistration"];
+                };
+            };
+            400: components["responses"]["IdentityPrivateError"];
+            401: components["responses"]["IdentityPrivateError"];
+            409: components["responses"]["IdentityPrivateError"];
+            415: components["responses"]["IdentityPrivateError"];
+            503: components["responses"]["IdentityPrivateError"];
+        };
+    };
+    prepareIdentityChannelOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    operator_account_id: string;
+                    channel_id: string;
+                    phone: string;
+                    opt_in_confirmed: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Eligibility decision; this call itself does not send a message. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        eligible: boolean;
+                        user_state: string;
+                        reason?: string;
+                    };
+                };
+            };
+            400: components["responses"]["IdentityPrivateError"];
+            401: components["responses"]["IdentityPrivateError"];
+            403: components["responses"]["IdentityPrivateError"];
+            415: components["responses"]["IdentityPrivateError"];
+            503: components["responses"]["IdentityPrivateError"];
+        };
+    };
+    handleIdentityChannelInteraction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityChannelSubject"] & {
+                    event_id?: string;
+                    kind?: string;
+                    text?: string;
+                    action_id?: string;
+                    latitude?: number | null;
+                    longitude?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Channel state and adapter-neutral actions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user_state: string;
+                        context_state: string;
+                        actions: {
+                            kind: string;
+                            text?: string;
+                            buttons?: {
+                                id: string;
+                                title: string;
+                            }[];
+                            rows?: {
+                                id: string;
+                                title: string;
+                                description?: string;
+                            }[];
+                        }[] | null;
+                    };
+                };
+            };
+            400: components["responses"]["IdentityPrivateError"];
+            401: components["responses"]["IdentityPrivateError"];
+            403: components["responses"]["IdentityPrivateError"];
+            415: components["responses"]["IdentityPrivateError"];
+            503: components["responses"]["IdentityPrivateError"];
+        };
+    };
+    resolveAuthSessionPrincipal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resolved principal; auth-service does not populate identity expires_at, subject_id or session_id. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSessionPrincipal"];
+                };
+            };
+            401: components["responses"]["ApplicationAuthUnauthorized"];
+            503: components["responses"]["ApplicationAuthUnavailable"];
+        };
+    };
+    checkCustomerZoneAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    user_id: string;
+                    operator_account_id: string;
+                    geo_zone_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Active customer membership and authoritative zone visibility verified. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid customer access request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid private service credential or customer access denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Identity or authoritative zone verification unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resolveProviderAccess: {
+        parameters: {
+            query?: {
+                actor_id?: string;
+            };
+            header?: never;
+            path: {
+                providerID: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderAccess"];
+                };
+            };
+            /** @description Invalid request. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description State or version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Authoritative dependency unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    enrollServiceProviderWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    application_user_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The Service Provider work type is registered for the identity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        work_type: "service-provider";
+                    };
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    getOfficeAppContext: {
+        parameters: {
+            query?: {
+                /** @description Requires the Admin Team roster capability and must match the signed grant. */
+                roster_zonity_id?: components["schemas"]["ProviderSetupZonityID"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Admin Team capabilities scoped to the app, Zonity, account, actor and method. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        app: string;
+                        account: string;
+                        user: string;
+                        /** @enum {string} */
+                        method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+                        zonity: components["schemas"]["ManagedProviderZonity"];
+                        permissions: ("office.app.use" | "office.app.manage" | "office.roster.read")[];
+                        roster?: {
+                            zonity_name: string;
+                            members: {
+                                id: string;
+                                phone_suffix: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    getInternalOperatorOffice: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+                operator_account_id: string;
+                actor_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current Zonity Admin Team and requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorOfficeView"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            422: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    manageInternalOperatorOffice: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+                operator_account_id: string;
+                actor_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperatorOfficeAction"];
+            };
+        };
+        responses: {
+            /** @description Current Zonity Admin Team and requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorOfficeView"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            422: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    mintOperatorOfficeAppGrant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    account: string;
+                    actor: string;
+                    zonity_id: components["schemas"]["ProviderSetupZonityID"];
+                    app: string;
+                    /** @enum {string} */
+                    method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+                };
+            };
+        };
+        responses: {
+            /** @description A short-lived operator-office grant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        grant: string;
+                    };
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            405: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    authorizeOperatorOfficeApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped operator-office grant in the response header. */
+            200: {
+                headers: {
+                    "X-Zonapp-Provider-Grant"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["OfficeFailure"];
+        };
+    };
+    searchOperatorOwnedZonities: {
+        parameters: {
+            query: {
+                operator_account_id: components["parameters"]["ProviderZonityAccount"];
+                q?: string;
+                /** @description Offset returned by the previous result page. */
+                offset?: components["parameters"]["ProviderZonityOffset"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["ManagedProviderZonities"];
+            400: components["responses"]["ProviderSetupFailure"];
+            403: components["responses"]["ProviderSetupFailure"];
+            503: components["responses"]["ProviderSetupFailure"];
+        };
+    };
+    resolveOperatorZonityAdministrator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    operator_account_id: string;
+                    zonity_id: components["schemas"]["ProviderSetupZonityID"];
+                    phone: components["schemas"]["ZonityAdministratorPhone"];
+                };
+            };
+        };
+        responses: {
+            /** @description Verified owned Zonity and canonical phone identity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        zonity: components["schemas"]["ManagedProviderZonity"];
+                        application_user_id: string;
+                    };
+                };
+            };
+            400: components["responses"]["ProviderSetupFailure"];
+            403: components["responses"]["ProviderSetupFailure"];
+            404: components["responses"]["ProviderSetupFailure"];
+            409: components["responses"]["ProviderSetupFailure"];
+            422: components["responses"]["ProviderSetupFailure"];
+            503: components["responses"]["ProviderSetupFailure"];
+        };
+    };
+    sendProxiedOperatorOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["OutreachOnboardingInput"];
+        responses: {
+            200: components["responses"]["OutreachOnboardingResult"];
+            400: components["responses"]["OutreachTextFailure"];
+            403: components["responses"]["OutreachTextFailure"];
+            415: components["responses"]["OutreachTextFailure"];
+            502: components["responses"]["OutreachTextFailure"];
+            503: components["responses"]["OutreachTextFailure"];
+        };
+    };
+    sendPrivateZonityOnboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["OutreachOnboardingInput"];
+        responses: {
+            200: components["responses"]["OutreachOnboardingResult"];
+            400: components["responses"]["OutreachTextFailure"];
+            403: components["responses"]["OutreachTextFailure"];
+            415: components["responses"]["OutreachTextFailure"];
+            502: components["responses"]["OutreachTextFailure"];
+            503: components["responses"]["OutreachTextFailure"];
+        };
+    };
+    appListPaymentOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOption"][];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appSavePaymentOption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentOptionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOption"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appListPaymentContexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentContext"][];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appListPaymentCredits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCredit"][];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appImportPaymentCredits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentImportInput"];
+            };
+        };
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCredit"][];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appGetPaymentContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentView"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appRecordPaymentReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRecordInput"];
+            };
+        };
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentReceipt"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordLegacyAppPaymentReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentRecordInput"];
+            };
+        };
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentReceipt"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appConfirmPaymentReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentConfirmInput"];
+            };
+        };
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentReceipt"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appMatchPaymentCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMatchInput"];
+            };
+        };
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCredit"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appReversePaymentReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentReverseInput"];
+            };
+        };
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentReceipt"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appGetPaymentHistory: {
+        parameters: {
+            query: {
+                receipt_id: string;
+            };
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentEvent"][];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    appGetPaymentEvidence: {
+        parameters: {
+            query: {
+                receipt_id: string;
+            };
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/jpeg": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    openAppPaymentContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppPaymentOpenInput"];
+            };
+        };
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentContext"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    openLegacyAppPaymentContext: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppPaymentOpenInput"];
+            };
+        };
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentContext"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resolveAppPaymentContext: {
+        parameters: {
+            query: {
+                business_ref: string;
+                customer_id?: string;
+                payee_kind?: string;
+                payee_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        receipts: components["schemas"]["PaymentReceipt"][];
+                        context?: components["schemas"]["PaymentContext"];
+                        options?: components["schemas"]["PaymentOption"][];
+                    };
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAppPaymentEffects: {
+        parameters: {
+            query: {
+                business_ref: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful payment operation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPaymentReceipt"][];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payment request rejected or unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOwnedProviderZonity: {
+        parameters: {
+            query: {
+                operator_account_id: components["parameters"]["ProviderZonityAccount"];
+                zonity_id: components["schemas"]["ProviderSetupZonityID"];
+                /** @description Canonical phone-backed application user ID whose active membership is checked. */
+                application_user_id: components["parameters"]["ProviderZonityMember"];
+                /** @description Require an active Resident membership for self-setup. Omit for an active membership of any type. */
+                membership_type?: "resident";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authoritative Zonity identity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedProviderZonity"];
+                };
+            };
+            400: components["responses"]["ProviderSetupFailure"];
+            403: components["responses"]["ProviderSetupFailure"];
+            404: components["responses"]["ProviderSetupFailure"];
+            422: components["responses"]["ProviderSetupFailure"];
+            503: components["responses"]["ProviderSetupFailure"];
+        };
+    };
+    listMemberProviderZonities: {
+        parameters: {
+            query: {
+                operator_account_id: components["parameters"]["ProviderZonityAccount"];
+                /** @description Canonical phone-backed application user ID whose active membership is checked. */
+                application_user_id: components["parameters"]["ProviderZonityMember"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["MemberProviderZonities"];
+            400: components["responses"]["ProviderSetupFailure"];
+            403: components["responses"]["ProviderSetupFailure"];
+            404: components["responses"]["ProviderSetupFailure"];
+            503: components["responses"]["ProviderSetupFailure"];
+        };
+    };
+    getInternalUnitDirectory: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+                operator_account_id: string;
+                actor_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current directory or saved selection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonityUnitDirectory"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    publishInternalUnitDirectory: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+                operator_account_id: string;
+                actor_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZonityUnitDirectory"];
+            };
+        };
+        responses: {
+            /** @description Current directory or saved selection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonityUnitDirectory"];
                 };
             };
             400: components["responses"]["OfficeFailure"];

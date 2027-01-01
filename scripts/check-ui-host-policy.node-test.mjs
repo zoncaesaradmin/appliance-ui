@@ -68,7 +68,7 @@ test('dynamic host policy bypasses PWA caching and prior shell caches retire', a
     handlers.get('fetch')({ request: { method: 'GET', mode: 'navigate', url: `https://partners.example.test${path}` }, respondWith(promise) { response = promise; } });
     return response;
   };
-  const loginPaths = ['/app/login', '/provider/login', '/operator/login', '/geo/login'];
+  const loginPaths = ['/app/login', '/provider/login', '/operator/login'];
   for (const path of loginPaths) {
     assert.equal(await navigate(path), 'sign-in page');
   }

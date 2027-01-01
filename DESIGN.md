@@ -487,7 +487,7 @@ See the [UX guide](https://github.com/zoncaesaradmin/appliance-code/blob/main/do
   A sibling **Map** tab lazy-loads the complete live collection, fits all
   Polygon/MultiPolygon boundaries into one MapLibre view, and reveals only the
   zone name plus `latitude, longitude` center coordinates on boundary click.
-  Snapshot create, refresh, and the snapshot list live on `/geo/snapshots`.
+  Snapshot create, refresh, and the snapshot list live on `/operator/geo/snapshots`.
   The page uses the same ledger surface
   as the registry and shows when each copy was taken, its zone count, size,
   and snapshot ID. The newest row is marked current. When S3 is not

@@ -84,7 +84,6 @@ export function AuthLayout(props: {
   const year = new Date().getFullYear();
   const versionLabel = productVersion ? `Version ${productVersion}` : "Version unavailable";
   const isConsole = props.workspace === "console";
-  const isGeo = props.workspace === "geo";
   const isProvider = props.workspace === "provider";
   const isOperator = props.workspace === "operator";
   const isOperatorLogin = isOperator && props.mode === "login";
@@ -98,8 +97,6 @@ export function AuthLayout(props: {
           <h1>
             {isConsole
               ? "Operations, clearly in one place."
-              : isGeo
-                ? "Boundaries, clearly mapped."
                 : isProvider
                   ? "Provider operations, clearly separated."
                 : isOperator
@@ -109,8 +106,6 @@ export function AuthLayout(props: {
           <p>
             {isConsole
               ? "A focused operations console for the appliance and the services that run it."
-            : isGeo
-                ? "The Geo-Zone workspace for creating and managing geographic boundaries."
                 : isProvider
                   ? "The provider workspace for managing your organization, products, and services."
                 : isOperator
@@ -139,7 +134,7 @@ export function AuthLayout(props: {
         <div className="auth-form__center" role={isOperatorLogin ? "main" : undefined}>
           <div className="auth-form__intro">
             <Welcome className="auth-form__welcome">
-              {isConsole ? "Operations Console" : isGeo ? "Geo-Zone" : isProvider ? "Provider Workspace" : isOperator ? "Operator Workspace" : "Welcome to Zonited"}
+              {isConsole ? "Operations Console" : isProvider ? "Provider Workspace" : isOperator ? "Operator Workspace" : "Welcome to Zonited"}
             </Welcome>
             <p className="auth-form__version" aria-live="polite">
               {versionLabel}

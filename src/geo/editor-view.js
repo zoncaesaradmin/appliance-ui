@@ -1,7 +1,7 @@
 export const editorView = `
 <a class="geo-skip-link" href="#map">Skip to map</a>
 <header class="geo-editor-header">
-  <div class="brand"><span class="brand-mark" aria-hidden="true">◈</span><span>GEO-ZONE</span></div>
+  <a class="brand" href="/operator" aria-label="Operator dashboard"><span class="brand-mark" aria-hidden="true">◈</span><span>Operator</span></a>
   <h1>Microzone editor</h1>
   <button id="sign-out" class="text-button" type="button">Sign out</button>
 </header>
@@ -10,8 +10,8 @@ export const editorView = `
   <div class="geo-map-start">
     <div role="group" aria-label="Map controls">
       <button id="show-zones" class="secondary" type="button" aria-controls="zones-panel" aria-expanded="false"><span aria-hidden="true">☰</span> Zones</button>
-      <a class="secondary" href="/geo/snapshots">Snapshots</a>
-      <a class="secondary" href="/geo/zones">Full registry</a>
+      <a class="secondary" href="/operator/geo/snapshots">Snapshots</a>
+      <a class="secondary" href="/operator/geo/zones">Full registry</a>
     </div>
     <div id="boundary-actions" role="group" aria-label="Map editing tools" hidden>
       <button id="new" class="primary" type="button" disabled><span aria-hidden="true">＋</span> New zone</button>

@@ -71,7 +71,7 @@ test("create snapshot posts an export and reloads the list", async () => {
   document.querySelector("#snapshots-create").click();
 
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
-  expect(fetch.mock.calls[1][0]).toBe("/api/v1/geo/snapshots/export");
+  expect(fetch.mock.calls[1][0]).toBe("/api/v1/geo/snapshots");
   expect(fetch.mock.calls[1][1].method).toBe("POST");
   expect(fetch.mock.calls[2][0]).toBe("/api/v1/geo/snapshots");
   await vi.waitFor(() => expect(document.querySelector("#snapshots-status").textContent).toBe(""));

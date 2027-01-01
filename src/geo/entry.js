@@ -1,8 +1,6 @@
-if (window.location.pathname === "/geo/login") {
-  await import("./login.js");
-} else if (window.location.pathname === "/geo/zones") {
+if (window.location.pathname === "/operator/geo/zones") {
   await import("./records.js");
-} else if (window.location.pathname === "/geo/snapshots") {
+} else if (window.location.pathname === "/operator/geo/snapshots") {
   await import("./snapshots.js");
 } else {
   await import("./main.js");

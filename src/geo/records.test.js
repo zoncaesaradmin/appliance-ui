@@ -7,7 +7,7 @@ vi.mock("../auth.ts", () => ({
 
 vi.mock("../lib/api.ts", () => ({
   client: {
-    getSession: vi.fn().mockResolvedValue({}),
+    getSession: vi.fn().mockResolvedValue({ permissions: ["geo.read", "geo.write"] }),
     refresh: vi.fn().mockResolvedValue({}),
   },
 }));
@@ -33,13 +33,13 @@ test("refresh clears the active search and reloads the complete first page", asy
   document.querySelector("#records-search-form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-  expect(fetch.mock.calls[1][0]).toBe("/api/v1/geo/zones/search?limit=20&offset=0&q=Brindavan");
+  expect(fetch.mock.calls[1][0]).toBe("/api/v1/geo/zones?limit=20&offset=0&q=Brindavan");
   expect(input.value).toBe("");
 
   document.querySelector("#records-refresh").click();
 
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
-  expect(fetch.mock.calls[2][0]).toBe("/api/v1/geo/zones/search?limit=20&offset=0");
+  expect(fetch.mock.calls[2][0]).toBe("/api/v1/geo/zones?limit=20&offset=0");
 });
 
 test("bulk actions delete all selected stable zone IDs", async () => {

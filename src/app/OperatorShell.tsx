@@ -24,6 +24,7 @@ function OperatorShellContent(props: {
   const userAccess = operatorUserAccess(props.session.permissions);
   const outreachAccess = canSendOutreach(props.session.permissions);
   const destinations: WorkspaceDestination[] = operatorPaths.filter(entry => entry.path !== "/operator/outreach" || outreachAccess);
+  if (props.capabilities.includes("geo-zone-editor") && props.session.permissions.includes("geo.read")) destinations.splice(2, 0, { path: "/operator/geo", label: "Geo" });
   if (userAccess.canRead || userAccess.canCreate) destinations.push({ path: "/operator/users", label: "Team" });
   const activePath = props.pathname.startsWith("/operator/zonities/") ? "/operator/zonities"
     : props.pathname.startsWith("/operator/users/") ? "/operator/users" : props.pathname;

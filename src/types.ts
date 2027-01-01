@@ -11,6 +11,7 @@ export interface Session {
   domain: string;
   authMethod: string;
   permissions: string[];
+  operatorMember?: boolean;
 }
 
 export interface SetupStatus {

@@ -1,6 +1,6 @@
 import { loadAuth } from "../auth.ts";
 import { client } from "../lib/api.ts";
-import { redirectIfGeoSessionExpired, returnToGeoSignIn } from "./session.js";
+import { redirectIfGeoSessionExpired, requireGeoOperator, returnToGeoSignIn } from "./session.js";
 import { setRecordsStatus } from "./records-status.js";
 import "./style.css";
 import "./records.css";
@@ -12,8 +12,9 @@ root.innerHTML = `
     <header class="records-header">
       <div class="brand"><span class="brand-mark">◈</span><span>GEO-ZONE<small>GEOGRAPHIC WORKSPACE</small></span></div>
       <nav class="records-header__links" aria-label="Geo workspace">
-        <a class="records-back" href="/geo/zones">Registry</a>
-        <a class="records-back" href="/geo">← Editor</a>
+        <a class="records-back" href="/operator">Operator</a>
+        <a class="records-back" href="/operator/geo/zones">Registry</a>
+        <a class="records-back" href="/operator/geo">← Editor</a>
       </nav>
     </header>
     <main class="records-main">
@@ -26,8 +27,10 @@ root.innerHTML = `
           <div class="snapshots-actions">
             <button id="snapshots-refresh" class="records-refresh" type="button">Refresh <span aria-hidden="true">↻</span></button>
             <button id="snapshots-create" class="primary" type="button" hidden>Create snapshot</button>
+            <button id="snapshots-sync" class="primary" type="button" hidden>Sync latest</button>
           </div>
         </div>
+        <p id="snapshot-sync-state" role="status" hidden></p>
         <p class="snapshots-lede">A snapshot is a saved copy of your Geo zones. Open a row’s actions to load or delete that copy.</p>
         <div class="records-meta"><span id="snapshots-count">Loading snapshots…</span><span id="snapshots-status" class="records-status" role="status" aria-live="polite"></span></div>
         <div class="records-table-wrap">
@@ -50,6 +53,7 @@ root.innerHTML = `
 
 const $ = (selector) => document.querySelector(selector);
 let canWrite = false;
+let consumer = false;
 let working = false;
 let selected;
 let actionMenu;
@@ -182,7 +186,7 @@ function snapshotActions(snapshot) {
   trigger.textContent = "⋯";
   trigger.setAttribute("aria-label", `Actions for snapshot ${snapshot.snapshotId}`);
   actions.append(trigger, snapshotAction("Load", snapshot, actions));
-  if (snapshot.operatorAccountId) actions.append(snapshotAction("Delete", snapshot, actions));
+  if (!consumer && snapshot.operatorAccountId) actions.append(snapshotAction("Delete", snapshot, actions));
   return actions;
 }
 
@@ -200,7 +204,7 @@ function snapshotAction(label, snapshot, actions) {
     $("#snapshot-load-details").textContent = `${formatDate(snapshot.exportedAt)} · ${formatZoneCount(snapshot.zoneCount)} · ${snapshot.snapshotId}`;
     $("#snapshot-load-description").textContent = deleting
       ? "This permanently deletes the saved copy. Your live Geo zones will stay in the registry."
-      : "This replaces the Geo zones owned by your operator account. Zones added since this snapshot will be removed.";
+      : consumer ? "Apply this verified publication to the local Geo database. Existing Zonity IDs must be retained." : "This replaces the Geo zones owned by your operator account. Zones added since this snapshot will be removed.";
     const confirm = $("#snapshot-load-confirm");
     confirm.textContent = `${label} snapshot`;
     confirm.classList.toggle("snapshot-delete-confirm", deleting);
@@ -215,7 +219,7 @@ function snapshotActionMessage(error, deleting) {
   switch (error.status) {
     case 403: return `You need Geo write access to ${deleting ? "delete" : "load"} a snapshot.`;
     case 404: return "This snapshot is no longer available.";
-    case 409: return deleting ? "Another snapshot operation is in progress. Try again." : "Another Geo update is in progress. Try again.";
+    case 409: if (consumer && !deleting) return "This publication conflicts with the local dataset or a synchronization is in progress. Existing Zonity IDs must be retained."; return deleting ? "Another snapshot operation is in progress. Try again." : "Another Geo update is in progress. Try again.";
     case 422: return "This snapshot’s zones cannot be restored for your operator account.";
     case 503: return deleting ? "Snapshot storage is unavailable." : "The snapshot load could not be confirmed. Check the registry before trying again.";
     default: return deleting ? "The snapshot could not be deleted. Try again." : "The snapshot load could not be confirmed. Check the registry before trying again.";
@@ -252,7 +256,7 @@ $("#snapshot-load-form").addEventListener("submit", async event => {
       renderSnapshots(listedSnapshots.filter(item => item.snapshotId !== snapshot.snapshotId), listedPrefix);
       setRecordsStatus($("#snapshots-status"), `Deleted snapshot from ${formatDate(snapshot.exportedAt)}.`);
     } else {
-      const result = await request(`${path}/load`, { method: "POST" });
+      const result = await request("snapshots/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ snapshotId: snapshot.snapshotId }) });
       setRecordsStatus($("#snapshots-status"), `Loaded ${formatZoneCount(result.zoneCount)} from ${formatDate(snapshot.exportedAt)}.`);
     }
     loadDialog.close();
@@ -287,6 +291,16 @@ async function refreshSnapshots() {
   try {
     const result = await request("snapshots");
     if (requestID !== listRequest) return;
+    consumer = result.sync?.consumer === true;
+    $("#snapshots-create").hidden = !canWrite || consumer;
+    $("#snapshots-sync").hidden = !canWrite || !consumer;
+    const syncState = $("#snapshot-sync-state");
+    syncState.hidden = !consumer;
+    if (consumer) {
+      syncState.textContent = result.sync.appliedAt ? `Applied ${result.sync.snapshotId} on ${formatDate(result.sync.appliedAt)}.` : "No snapshot has been applied yet.";
+      if (result.sync.storageUnavailable) syncState.textContent += " Published storage is currently unavailable.";
+      if (result.sync.lastError) syncState.textContent += ` ${result.sync.lastError}`;
+    }
     const snapshots = Array.isArray(result.snapshots) ? result.snapshots : [];
     renderSnapshots(snapshots, result.prefix || "");
   } catch (error) {
@@ -302,7 +316,7 @@ async function createSnapshot() {
   button.disabled = true;
   setRecordsStatus($("#snapshots-status"), "Creating snapshot…");
   try {
-    await request("snapshots/export", { method: "POST" });
+    await request("snapshots", { method: "POST" });
     await refreshSnapshots();
   } catch (error) {
     setRecordsStatus($("#snapshots-status"), storageMessage(error, "Could not create snapshot"), true);
@@ -313,11 +327,23 @@ async function createSnapshot() {
 
 $("#snapshots-refresh").addEventListener("click", () => { void openSnapshots(); });
 $("#snapshots-create").addEventListener("click", () => { void createSnapshot(); });
+$("#snapshots-sync").addEventListener("click", async () => {
+  const button = $("#snapshots-sync");
+  button.disabled = true;
+  setRecordsStatus($("#snapshots-status"), "Synchronizing…");
+  try {
+    await request("snapshots/apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    await refreshSnapshots();
+    setRecordsStatus($("#snapshots-status"), "Published snapshot applied.");
+  } catch (error) {
+    setRecordsStatus($("#snapshots-status"), snapshotActionMessage(error, false), true);
+  } finally { button.disabled = false; }
+});
 window.addEventListener("pageshow", event => { if (event.persisted) void openSnapshots(); });
 
 async function openSnapshots() {
   try {
-    const session = await client.getSession();
+    const session = requireGeoOperator(await client.getSession());
     canWrite = session.permissions?.includes("geo.write") ?? false;
     $("#snapshots-create").hidden = !canWrite;
     await refreshSnapshots();

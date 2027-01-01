@@ -88,3 +88,19 @@ it("keeps Zonities selected while navigating its settings", async () => {
   await render("/operator/zonities/administrators");
   expect(zonities.getAttribute("aria-current")).toBe("location");
 });
+
+
+it("offers Geo only when its capability and read permission are available", async () => {
+  const geoSession = { ...session, operatorMember: true, permissions: ["geo.read"] };
+  const show = async (capabilities: string[], actor: Session) => {
+    await act(async () => root.render(<OperatorShell pathname="/operator" session={actor} capabilities={capabilities}
+      onLogout={async () => undefined} onSignedOut={() => undefined} />));
+  };
+  const link = () => element.querySelector('nav a[href="/operator/geo"]');
+  await show([], geoSession);
+  expect(link()).toBeNull();
+  await show(["geo-zone-editor"], session);
+  expect(link()).toBeNull();
+  await show(["geo-zone-editor"], geoSession);
+  expect(link()?.textContent).toBe("Geo");
+});

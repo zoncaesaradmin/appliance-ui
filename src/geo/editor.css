@@ -4,7 +4,8 @@
   height: auto;
   padding: 4px clamp(12px, 3vw, 28px);
 }
-.geo-editor-header .brand { gap: 6px; white-space: nowrap; }
+.geo-editor-header .brand { gap: 6px; white-space: nowrap; color: inherit; text-decoration: none; min-height: 44px; align-items: center; }
+.geo-editor-header .brand:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .geo-editor-header h1 {
   flex: 1;
   margin: 0;

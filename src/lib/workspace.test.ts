@@ -31,7 +31,7 @@ describe("workspace routing", () => {
     ["/app/login", "provider.example.test", "core", "app"],
     ["/provider/login", "operator.example.test", "application-core", "provider"],
     ["/operator/login", "provider.example.test", "application-core", "operator"],
-    ["/geo/login", "provider.example.test", "application-core", "geo"],
+    ["/operator/geo", "provider.example.test", "application-core", "operator"],
     ["/console/login", "provider.example.test", "application-core", "provider"],
     ["/home", "operator.example.test", "application-core", "operator"],
     ["/admin/system-status", "provider.example.test", "application-core", "console"],
@@ -73,8 +73,8 @@ describe("workspace routing", () => {
     expect(isApplicationPath("/app/login")).toBe(true);
     expect(workspaceForPath("/")).toBe("console");
     expect(workspaceForPath("/", "application-core")).toBe("app");
-    expect(workspaceForPath("/geo")).toBe("geo");
-    expect(isGeoPath("/geo/login")).toBe(true);
+    expect(workspaceForPath("/operator/geo")).toBe("operator");
+    expect(isGeoPath("/operator/geo/zones")).toBe(true);
     expect(workspaceForPath("/", "geo-zone")).toBe("console");
   });
 
@@ -141,7 +141,7 @@ describe("workspace routing", () => {
     expect(safeNextPath("/login")).toBe("/home");
     expect(safeNextPath("/console/login")).toBe("/home");
     expect(safeNextPath("/app/login")).toBe("/home");
-    expect(safeNextPath("/geo/login")).toBe("/home");
+    expect(safeNextPath("/operator/login")).toBe("/home");
     expect(safeNextPath("/operator/login")).toBe("/home");
     expect(safeNextPath("/console")).toBe("/console");
   });
@@ -154,8 +154,7 @@ describe("workspace routing", () => {
     expect(loginDestination("/console/login", "")).toBe("/home");
     expect(loginDestination("/app", "")).toBe("/app");
     expect(loginDestination("/app/login", "")).toBe("/app");
-    expect(loginDestination("/geo", "")).toBe("/geo");
-    expect(loginDestination("/geo/login", "")).toBe("/geo");
+    expect(loginDestination("/operator/geo", "")).toBe("/operator/geo");
     expect(loginDestination("/operator/login", "")).toBe("/operator");
     expect(loginDestination("/console/login", "?next=%2Fconsole%2Fadmin%2Fprofiles")).toBe(
       "/console/admin/profiles"

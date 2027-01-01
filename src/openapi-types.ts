@@ -1870,29 +1870,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List visible Geo editor zones
-         * @description Account-scoped rows plus platform_shared zones. Control plane supplies authenticated account header; clients cannot select an account with that header.
+         * List, search or locate account-visible geographic zones
+         * @description List zones with name search and optional distance filters. Summary projection returns compact zone records. Distance queries return summary records with spatial results.
          */
         get: operations["listGeoZones"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/geo/zones/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Search visible zones by name, identifier or description */
-        get: operations["searchGeoZones"];
-        put?: never;
-        post?: never;
+        /**
+         * Create a geographic zone
+         * @description Strict JSON, up to 2 MiB. Valid two-dimensional WGS84 Polygon or MultiPolygon, at most 10000 points. Empty zone_type defaults to residential; access_scope defaults to the account scope.
+         */
+        post: operations["createGeoZone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1906,8 +1893,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
+        /** Read a geographic zone by ID */
+        get: operations["getGeoZone"];
+        /**
+         * Replace a geographic zone at its expected revision
+         * @description Replace the editable zone fields. The expected revision prevents overwriting a newer edit.
+         */
+        put: operations["updateGeoZone"];
         post?: never;
         /** Delete a zone owned by the authenticated account */
         delete: operations["deleteGeoZone"];
@@ -1929,27 +1921,11 @@ export interface paths {
          */
         get: operations["listGeoSnapshots"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/geo/snapshots/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
         /**
-         * Export visible zones into immutable object-storage snapshot
+         * Create and publish a Geo snapshot
          * @description No request body. Exports account-visible zones and publishes content digest metadata via the configured snapshot store; this is not an HTTP GeoJSON download.
          */
-        post: operations["exportGeoSnapshot"];
+        post: operations["publishGeoSnapshot"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1976,7 +1952,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/geo/snapshots/{id}/load": {
+    "/api/v1/geo/snapshots/apply": {
         parameters: {
             query?: never;
             header?: never;
@@ -1986,30 +1962,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Replace the operator account's live Geo zones with a selected snapshot
-         * @description Verifies the selected snapshot before applying an atomic replacement of the caller's owned zones, including owned shared zones. Geo writes are serialized. Other operators' zones and saved snapshot files are preserved. Older snapshots must contain at least one zone owned by the caller to establish the restore scope.
+         * Apply the latest or a specific verified Geo snapshot
+         * @description Verify the selected immutable snapshot or the configured latest publication before applying its owned zones. A consumer refuses removal of existing zone IDs pending reference reconciliation.
          */
-        post: operations["loadGeoSnapshot"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/geo/editor/rpc/save_zone": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create or revise a Geo editor zone
-         * @description Strict JSON, maximum 2 MiB. p_id and p_revision must both be provided or both omitted/null. Boundary must be valid, nonempty, two-dimensional Polygon/MultiPolygon in SRID 4326, at most 10000 points, within geographic bounds. Revision conflict currently returns 400, not 409. Empty p_zone_type defaults residential. Empty p_access_scope defaults platform_shared for default-operator-account, otherwise operator. Only the default account may create platform_shared zones. Response is the JSON string UUID.
-         */
-        post: operations["saveGeoZone"];
+        post: operations["applyGeoSnapshot"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3640,57 +3596,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/internal/v1/geodata/zones/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Find account-visible zonity names for provider coverage */
-        get: operations["searchIdentityZonities"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/geodata/zones/nearby": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Find visible nearby zones for identity onboarding */
-        get: operations["findIdentityNearbyGeoZones"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/internal/v1/geodata/zones/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Resolve an account-visible physical zone */
-        get: operations["getIdentityGeoZone"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/internal/v1/system-backups": {
         parameters: {
             query?: never;
@@ -4960,6 +4865,8 @@ export interface components {
             domain: components["schemas"]["AuthDomain"];
             authMethod: string;
             permissions: string[];
+            /** @description Whether the authenticated account is active operator staff. */
+            operatorMember?: boolean;
         };
         DNSRecord: {
             /** @example registry1 */
@@ -6083,6 +5990,52 @@ export interface components {
         MemberUnitSelection: {
             unit_id: string;
         };
+        GeoZoneCreate: {
+            /** @description Nonblank and at most 120 UTF-8 bytes. */
+            name: string;
+            description?: string;
+            geometry: components["schemas"]["GeoBoundary"];
+            /** @enum {string} */
+            zone_type?: "" | "residential" | "commercial";
+            /** @enum {string} */
+            access_scope?: "" | "operator" | "platform_shared";
+        };
+        GeoZoneUpdate: {
+            /** @description Nonblank and at most 120 UTF-8 bytes. */
+            name: string;
+            description?: string;
+            geometry: components["schemas"]["GeoBoundary"];
+            /** @enum {string} */
+            zone_type?: "" | "residential" | "commercial";
+            /** @enum {string} */
+            access_scope?: "" | "operator" | "platform_shared";
+            revision: number;
+        };
+        GeoZoneSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            operator_account_id: string;
+            /** @enum {string} */
+            zone_type: "residential" | "commercial";
+            /** @enum {string} */
+            access_scope: "operator" | "platform_shared";
+            latitude: number;
+            longitude: number;
+            distance_km: number;
+            inside_boundary: boolean;
+        };
+        GeoSnapshotStatus: {
+            consumer: boolean;
+            snapshotId?: string;
+            /** Format: date-time */
+            exportedAt?: string;
+            /** Format: date-time */
+            appliedAt?: string;
+            contentSha256?: string;
+            lastError?: string;
+            storageUnavailable?: boolean;
+        };
         IdentityChannelSubject: {
             operator_account_id: string;
             channel_id: string;
@@ -6116,20 +6069,6 @@ export interface components {
             role?: string;
             active: boolean;
             settings?: components["schemas"]["ProviderSettings"];
-        };
-        GeoNearbyZone: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            operator_account_id: string;
-            /** @enum {string} */
-            zone_type: "residential" | "commercial";
-            /** @enum {string} */
-            access_scope: "operator" | "platform_shared";
-            latitude: number;
-            longitude: number;
-            distance_km: number;
-            inside_boundary: boolean;
         };
         ProviderAppContext: {
             app: string;
@@ -6679,8 +6618,6 @@ export interface components {
         ProviderZonityOffset: number;
         UnitDirectoryZonity: components["schemas"]["ProviderSetupZonityID"];
         InferenceModelId: string;
-        /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
-        GeoIdentityAccount: string;
         ProviderZonityAccount: string;
         /** @description Canonical phone-backed application user ID whose active membership is checked. */
         ProviderZonityMember: string;
@@ -10147,36 +10084,20 @@ export interface operations {
     };
     listGeoZones: {
         parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Ordered zone rows from api.zones. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GeoZoneRow"][];
-                };
-            };
-            400: components["responses"]["GeoTextError"];
-            401: components["responses"]["GeoAuthError"];
-            403: components["responses"]["Forbidden"];
-            502: components["responses"]["GeoProxyError"];
-            503: components["responses"]["GeoTextError"];
-        };
-    };
-    searchGeoZones: {
-        parameters: {
             query?: {
                 /** @description Trimmed search text; at most 120 UTF-8 bytes. */
                 q?: string;
                 limit?: number;
                 offset?: number;
+                view?: "full" | "summary";
+                owned_only?: boolean;
+                latitude?: number;
+                longitude?: number;
+                radius_km?: number;
+                /** @description Comma-separated zone UUIDs for distance queries. */
+                ids?: string;
+                /** @description Include selected account-visible zones for distance queries. */
+                selected?: string;
             };
             header?: never;
             path?: never;
@@ -10184,25 +10105,122 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Name/id ordered zone page and total count. */
+            /** @description Zone page and total, with selected summary records when requested. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        zones: components["schemas"]["GeoZoneRow"][];
+                        zones: (components["schemas"]["GeoZoneRow"] | components["schemas"]["GeoZoneSummary"])[];
                         total: number;
                         limit: number;
                         offset: number;
+                        selected?: components["schemas"]["GeoZoneSummary"][];
+                        /** @description Whether the local geographic dataset permits authoring. */
+                        editable?: boolean;
                     };
                 };
             };
             400: components["responses"]["GeoTextError"];
             401: components["responses"]["GeoAuthError"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["GeoForbiddenError"];
             502: components["responses"]["GeoProxyError"];
             503: components["responses"]["GeoTextError"];
+        };
+    };
+    createGeoZone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GeoZoneCreate"];
+            };
+        };
+        responses: {
+            /** @description Saved zone identifier. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+            400: components["responses"]["GeoTextError"];
+            401: components["responses"]["GeoAuthError"];
+            403: components["responses"]["GeoForbiddenError"];
+            502: components["responses"]["GeoProxyError"];
+        };
+    };
+    getGeoZone: {
+        parameters: {
+            query?: {
+                view?: "full" | "summary";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The visible geographic zone. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoZoneRow"] | components["schemas"]["GeoZoneSummary"];
+                };
+            };
+            400: components["responses"]["GeoTextError"];
+            401: components["responses"]["GeoAuthError"];
+            403: components["responses"]["GeoForbiddenError"];
+            404: components["responses"]["GeoTextError"];
+            502: components["responses"]["GeoProxyError"];
+            503: components["responses"]["GeoTextError"];
+        };
+    };
+    updateGeoZone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GeoZoneUpdate"];
+            };
+        };
+        responses: {
+            /** @description Saved zone identifier. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+            400: components["responses"]["GeoTextError"];
+            401: components["responses"]["GeoAuthError"];
+            403: components["responses"]["GeoForbiddenError"];
+            502: components["responses"]["GeoProxyError"];
         };
     };
     deleteGeoZone: {
@@ -10225,7 +10243,7 @@ export interface operations {
             };
             400: components["responses"]["GeoTextError"];
             401: components["responses"]["GeoAuthError"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["GeoForbiddenError"];
             404: components["responses"]["GeoTextError"];
             502: components["responses"]["GeoProxyError"];
             503: components["responses"]["GeoTextError"];
@@ -10249,6 +10267,7 @@ export interface operations {
                     "application/json": {
                         prefix: string;
                         snapshots: components["schemas"]["GeoSnapshotManifest"][];
+                        sync?: components["schemas"]["GeoSnapshotStatus"];
                     };
                 };
             };
@@ -10259,7 +10278,7 @@ export interface operations {
             503: components["responses"]["GeoTextError"];
         };
     };
-    exportGeoSnapshot: {
+    publishGeoSnapshot: {
         parameters: {
             query?: never;
             header?: never;
@@ -10279,7 +10298,7 @@ export interface operations {
             };
             400: components["responses"]["GeoTextError"];
             401: components["responses"]["GeoAuthError"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["GeoForbiddenError"];
             502: components["responses"]["GeoUpstreamOrProxyError"];
             503: components["responses"]["GeoTextError"];
         };
@@ -10304,23 +10323,28 @@ export interface operations {
             };
             400: components["responses"]["GeoTextError"];
             401: components["responses"]["GeoAuthError"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["GeoForbiddenError"];
             404: components["responses"]["GeoTextError"];
             409: components["responses"]["GeoTextError"];
             502: components["responses"]["GeoUpstreamOrProxyError"];
             503: components["responses"]["GeoTextError"];
         };
     };
-    loadGeoSnapshot: {
+    applyGeoSnapshot: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Omit to select the published current snapshot. */
+                    snapshotId?: string;
+                };
+            };
+        };
         responses: {
             /** @description Snapshot ID and count of live zones loaded for this operator account. */
             200: {
@@ -10342,46 +10366,6 @@ export interface operations {
             422: components["responses"]["GeoTextError"];
             502: components["responses"]["GeoUpstreamOrProxyError"];
             503: components["responses"]["GeoTextError"];
-        };
-    };
-    saveGeoZone: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @description Nonblank and at most 120 UTF-8 bytes. */
-                    p_name: string;
-                    p_description?: string;
-                    p_geometry: components["schemas"]["GeoBoundary"];
-                    /** Format: uuid */
-                    p_id?: string | null;
-                    p_revision?: number | null;
-                    /** @enum {string} */
-                    p_zone_type?: "" | "residential" | "commercial";
-                    /** @enum {string} */
-                    p_access_scope?: "" | "operator" | "platform_shared";
-                };
-            };
-        };
-        responses: {
-            /** @description Saved zone identifier. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string;
-                };
-            };
-            400: components["responses"]["GeoTextError"];
-            401: components["responses"]["GeoAuthError"];
-            403: components["responses"]["GeoForbiddenError"];
-            502: components["responses"]["GeoProxyError"];
         };
     };
     getHostInfo: {
@@ -17911,109 +17895,6 @@ export interface operations {
             };
             400: components["responses"]["ValidationProblem"];
             401: components["responses"]["Unauthorized"];
-        };
-    };
-    searchIdentityZonities: {
-        parameters: {
-            query?: {
-                q?: string;
-                limit?: number;
-                offset?: number;
-                /** @description Required with radius_km. */
-                latitude?: number;
-                /** @description Required with radius_km. */
-                longitude?: number;
-                /** @description Select distance-ordered search around the supplied coordinates. */
-                radius_km?: number;
-                /** @description Include details for up to 100 comma-separated account-visible IDs in distance mode. */
-                selected?: string;
-                /** @description Restrict distance-mode results before pagination to up to 100 comma-separated Zonity IDs. */
-                ids?: string;
-                /** @description Limit results to Zonities owned by the account. */
-                owned_only?: boolean;
-            };
-            header?: {
-                /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
-                "X-Application-Operator-Account-ID"?: components["parameters"]["GeoIdentityAccount"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Scoped zonity names and total count. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OfferingZonityPage"];
-                };
-            };
-            400: components["responses"]["GeoTextError"];
-            401: components["responses"]["GeoTextError"];
-            503: components["responses"]["GeoTextError"];
-        };
-    };
-    findIdentityNearbyGeoZones: {
-        parameters: {
-            query: {
-                latitude: number;
-                longitude: number;
-                radius_km: number;
-                limit?: number;
-                offset?: number;
-            };
-            header?: {
-                /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
-                "X-Application-Operator-Account-ID"?: components["parameters"]["GeoIdentityAccount"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Distance-ordered visible nearby zones. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GeoNearbyZone"][];
-                };
-            };
-            400: components["responses"]["GeoTextError"];
-            401: components["responses"]["GeoTextError"];
-            503: components["responses"]["GeoTextError"];
-        };
-    };
-    getIdentityGeoZone: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Trusted service-selected account; omitted/empty defaults default-operator-account. */
-                "X-Application-Operator-Account-ID"?: components["parameters"]["GeoIdentityAccount"];
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Visible zone; distance is zero and inside_boundary false for this direct lookup. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GeoNearbyZone"];
-                };
-            };
-            400: components["responses"]["GeoTextError"];
-            401: components["responses"]["GeoTextError"];
-            404: components["responses"]["GeoTextError"];
-            503: components["responses"]["GeoTextError"];
         };
     };
     createHostSystemBackup: {

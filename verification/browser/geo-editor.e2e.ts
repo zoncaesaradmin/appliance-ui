@@ -1,6 +1,6 @@
 import { accessibility, capture, expect, noOverflow, test } from "./fixtures";
 
-const savePath = "**/api/v1/geo/editor/rpc/save_zone";
+const savePath = "**/api/v1/geo/zones";
 const listPath = "**/api/v1/geo/zones?**";
 const zoneID = "2ddd1784-e279-4767-a247-79ec8ad46454";
 
@@ -16,11 +16,11 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
       const zone = { id: zoneID, name: "Brindavan Gardens Anekal", zone_type: "residential", access_scope: "operator",
         center_latitude: 12.718266, center_longitude: 77.714952, area_sq_m: 178879, updated_at: "2026-12-23T08:41:19Z" };
       const searches: string[] = [];
-      await page.route("**/api/v1/geo/zones/search?**", route => {
+      await page.route("**/api/v1/geo/zones?**", route => {
         searches.push(new URL(route.request().url()).searchParams.get("q") ?? "");
         return route.fulfill({ json: { total: 1, zones: [zone] } });
       });
-      await page.goto("/geo/zones");
+      await page.goto("/operator/geo/zones");
       const row = page.getByRole("row").filter({ hasText: zone.name });
       await expect(row.getByText(zoneID, { exact: true })).toBeVisible();
       await expect(row.getByText("12.718266, 77.714952", { exact: true })).toBeVisible();
@@ -55,10 +55,10 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
       await context.grantPermissions(["geolocation"]);
       await context.setGeolocation({ latitude: 12.9716, longitude: 77.5946 });
       await page.route("**/api/v1/auth/session", route => route.fulfill({ json: { permissions: ["geo.read", "geo.write"] } }));
-      await page.route(listPath, route => route.fulfill({ json: [] }));
+      await page.route(listPath, route => route.fulfill({ json: { zones: [], total: 0, editable: true } }));
       await page.route("**/api/v1/geo/snapshots", route => route.fulfill({ json: { prefix: "", snapshots: [] } }));
-      await page.route("**/api/v1/geo/zones/search?**", route => route.fulfill({ json: { total: 0, limit: 25, offset: 0, zones: [] } }));
-      await page.goto("/geo");
+      await page.route("**/api/v1/geo/zones?**", route => route.fulfill({ json: { total: 0, limit: 25, offset: 0, zones: [] } }));
+      await page.goto("/operator/geo");
       const toolbar = page.getByRole("group", { name: "Map controls" });
       const showZones = toolbar.getByRole("button", { name: "Zones", exact: true });
       const snapshots = toolbar.getByRole("link", { name: "Snapshots" });
@@ -105,29 +105,29 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
       let writes = 0;
       await page.route(listPath, route => failList
         ? route.fulfill({ status: 503, body: "Zone data unavailable" })
-        : route.fulfill({ json: saved ? [saved] : [] }));
+        : route.fulfill({ json: { zones: saved ? [saved] : [], total: saved ? 1 : 0, editable: true } }));
       await page.route(savePath, async route => {
         expect(route.request().method()).toBe("POST");
         const body = route.request().postDataJSON();
         expect(body).toMatchObject({
-          p_id: null, p_revision: null, p_name: "Field test zone", p_description: "Surveyed from the east",
-          p_zone_type: "residential", p_access_scope: "operator", p_geometry: { type: "Polygon" }
+          name: "Field test zone", description: "Surveyed from the east",
+          zone_type: "residential", access_scope: "operator", geometry: { type: "Polygon" }
         });
-        const [ring] = body.p_geometry.coordinates;
+        const [ring] = body.geometry.coordinates;
         expect(ring).toHaveLength(4);
         expect(ring[0]).toEqual(ring.at(-1));
         expect(new Set(ring.slice(0, -1).map((point: number[]) => point.join(","))).size).toBe(3);
         if (++writes === 1) return route.fulfill({ status: 409, body: "Zone write temporarily unavailable" });
         saved = {
-          id: zoneID, name: body.p_name, description: body.p_description, geometry: body.p_geometry,
-          access_scope: body.p_access_scope, zone_type: body.p_zone_type, area_sq_m: 111, perimeter_m: 222, revision: 1
+          id: zoneID, name: body.name, description: body.description, geometry: body.geometry,
+          access_scope: body.access_scope, zone_type: body.zone_type, area_sq_m: 111, perimeter_m: 222, revision: 1
         };
         // A committed save stays confirmed when the following list read fails.
         failList = touch;
-        return route.fulfill({ json: zoneID });
+        return route.fulfill({ status: 201, json: { id: zoneID } });
       });
 
-      await page.goto("/geo");
+      await page.goto("/operator/geo");
       const zones = page.getByRole("complementary", { name: "Zones", exact: true });
       const zoneDetails = page.getByRole("complementary", { name: "Zone details" });
       const showZones = page.getByRole("button", { name: "Zones", exact: true });
@@ -244,11 +244,11 @@ for (const viewport of [{ width: 320, height: 760 }, { width: 1440, height: 900 
 test("opens a linked zone with Geo read permission and hides the write controls", async ({ page, arrange }) => {
   await arrange({ operator: true });
   await page.route("**/api/v1/auth/session", route => route.fulfill({ json: { permissions: ["geo.read"] } }));
-  await page.route(listPath, route => route.fulfill({ json: [{
+  await page.route(listPath, route => route.fulfill({ json: { zones: [{
     id: zoneID, name: "Existing zone", geometry: { type: "Polygon", coordinates: [[[77.59, 12.97], [77.60, 12.97], [77.60, 12.98], [77.59, 12.97]]] },
     area_sq_m: 111, perimeter_m: 222, revision: 1
-  }] }));
-  await page.goto(`/geo?zone=${zoneID}`);
+  }], total: 1, editable: true } }));
+  await page.goto(`/operator/geo?zone=${zoneID}`);
   await expect(page.getByRole("group", { name: "Map editing tools" })).toBeHidden();
   const zoneDetails = page.getByRole("complementary", { name: "Zone details" });
   await expect(zoneDetails).toBeHidden();
@@ -257,4 +257,39 @@ test("opens a linked zone with Geo read permission and hides the write controls"
   await expect(zoneDetails.getByRole("textbox", { name: "Microzone name" })).toBeDisabled();
   await expect(zoneDetails.getByRole("button", { name: "Update microzone" })).toBeHidden();
   await expect(zoneDetails.getByRole("button", { name: "Export GeoJSON" })).toBeEnabled();
+});
+
+test("opens Geo from the existing operator session with a dashboard return link", async ({ page, arrange }) => {
+  await arrange({ operator: true });
+  await page.route("**/api/v1/capabilities", route => route.fulfill({ json: { profile: "application-core", capabilities: ["geo-zone-editor", "geo-data-api"] } }));
+  await page.route("**/api/v1/auth/session", route => route.fulfill({ json: { operatorUserId: "operator", username: "operator", operatorMember: true, permissions: ["providers.manage", "geo.read", "geo.write"] } }));
+  await page.route("**/api/v1/operator/overview", route => route.fulfill({ json: { pending_request_count: 0, enabled_offering_count: 0, provider_count: 0, provider_statistics_available: true, recent_pending_requests: [] } }));
+  await page.route(listPath, route => route.fulfill({ json: { zones: [], total: 0, editable: true } }));
+  await page.goto("/operator");
+  await page.getByRole("navigation", { name: "Operator workspace" }).getByRole("link", { name: "Geo", exact: true }).click();
+  await expect(page).toHaveURL(/\/operator\/geo$/);
+  await expect(page.getByRole("heading", { name: "Microzone editor" })).toBeVisible();
+  await page.getByRole("link", { name: "Operator dashboard" }).click();
+  await expect(page).toHaveURL(/\/operator$/);
+  await expect(page.getByRole("navigation", { name: "Operator workspace" })).toBeVisible();
+});
+
+test("a published consumer displays applied status and synchronizes without authoring", async ({ page, arrange }) => {
+  await arrange({ operator: true });
+  await page.route("**/api/v1/auth/session", route => route.fulfill({ json: { operatorMember: true, permissions: ["geo.read", "geo.write"] } }));
+  await page.route(listPath, route => route.fulfill({ json: { zones: [], total: 0, editable: false } }));
+  await page.goto("/operator/geo");
+  await expect(page.getByRole("group", { name: "Map editing tools" })).toBeHidden();
+  let applied = false;
+  await page.route("**/api/v1/geo/snapshots", route => route.fulfill({ json: { prefix: "geo/published", snapshots: [], sync: applied ? { consumer: true, snapshotId: "20270101T120000Z-aaaaaaaaaaaaaaaa", appliedAt: "2027-01-01T12:05:00Z" } : { consumer: true } } }));
+  await page.route("**/api/v1/geo/snapshots/apply", route => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON()).toEqual({});
+    applied = true;
+    return route.fulfill({ json: { snapshotId: "20270101T120000Z-aaaaaaaaaaaaaaaa", zoneCount: 1 } });
+  });
+  await page.getByRole("link", { name: "Snapshots", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Create snapshot" })).toBeHidden();
+  await page.getByRole("button", { name: "Sync latest" }).click();
+  await expect(page.getByText(/Applied 20270101T120000Z-aaaaaaaaaaaaaaaa/)).toBeVisible();
 });

@@ -60,7 +60,7 @@ function geoEntryPlugin() {
         if (req.method === "GET" && hostUsesProviderRoot && providerPath) {
           req.url = `/provider.html${query ? `?${query}` : ""}`;
         }
-        if (req.method === "GET" && ["/geo", "/geo/login", "/geo/zones", "/geo/snapshots"].includes(path)) {
+        if (req.method === "GET" && ["/operator/geo", "/operator/geo/zones", "/operator/geo/snapshots"].includes(path)) {
           req.url = `/geo.html${query ? `?${query}` : ""}`;
         }
         if (req.method === "GET" && !hostUsesControlPlaneRoot && (path === "/" || path === "/app" || path.startsWith("/app/"))) {
@@ -114,14 +114,11 @@ function mockApiPlugin(enabled) {
             permissions: ["geo.read", "geo.write"]
           });
         }
-        if (req.method === "GET" && path === "/api/v1/geo/zones/search") {
+        if (req.method === "GET" && path === "/api/v1/geo/zones") {
           return json(res, 200, {
             total: mockGeoZones.length,
             zones: mockGeoZones
           });
-        }
-        if (req.method === "GET" && path === "/api/v1/geo/zones") {
-          return json(res, 200, mockGeoZones);
         }
         if (req.method === "GET" && path === "/api/v1/geo/snapshots") {
           return json(res, 200, {
@@ -129,7 +126,7 @@ function mockApiPlugin(enabled) {
             snapshots: mockGeoSnapshots
           });
         }
-        if (req.method === "POST" && path === "/api/v1/geo/snapshots/export") {
+        if (req.method === "POST" && path === "/api/v1/geo/snapshots") {
           const created = {
             snapshotId: "20261221T054500Z-cccccccccccccccc",
             exportedAt: "2026-12-21T05:45:00Z",

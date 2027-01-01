@@ -5,8 +5,8 @@ describe("workspace navigation", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("loads the separate Geo document for Geo routes", () => {
-    expect(requiresDocumentNavigation("/geo/login")).toBe(true);
-    expect(requiresDocumentNavigation("/geo?view=map")).toBe(true);
+    expect(requiresDocumentNavigation("/operator/login")).toBe(false);
+    expect(requiresDocumentNavigation("/operator/geo?view=map")).toBe(true);
     expect(requiresDocumentNavigation("/geography")).toBe(false);
     expect(requiresDocumentNavigation("/app/mini-apps/water-can/?zone_id=east")).toBe(true);
     expect(requiresDocumentNavigation("/provider/mini-apps/bills/")).toBe(true);
@@ -16,8 +16,8 @@ describe("workspace navigation", () => {
   it("replaces the root document when entering the Geo login", () => {
     const replace = vi.fn();
     vi.stubGlobal("window", { location: { replace, assign: vi.fn() } });
-    navigate("/geo/login", true);
-    expect(replace).toHaveBeenCalledWith("/geo/login");
+    navigate("/operator/geo", true);
+    expect(replace).toHaveBeenCalledWith("/operator/geo");
   });
 
   it("keeps console navigation within the current document", () => {

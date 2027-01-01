@@ -1,16 +1,15 @@
 import type { Session } from "../types";
 
-export type Workspace = "app" | "console" | "geo" | "provider" | "operator";
+export type Workspace = "app" | "console" | "provider" | "operator";
 
 type LandingPolicy = {
-  loginPath: "/app/login" | "/console/login" | "/geo/login" | "/provider/login" | "/operator/login";
-  authenticatedPath: "/app" | "/home" | "/geo" | "/provider" | "/operator";
+  loginPath: "/app/login" | "/console/login" | "/provider/login" | "/operator/login";
+  authenticatedPath: "/app" | "/home" | "/provider" | "/operator";
 };
 
 const workspaceLandingPolicies: Record<Workspace, LandingPolicy> = {
   console: { loginPath: "/console/login", authenticatedPath: "/home" },
   app: { loginPath: "/app/login", authenticatedPath: "/app" },
-  geo: { loginPath: "/geo/login", authenticatedPath: "/geo" },
   provider: { loginPath: "/provider/login", authenticatedPath: "/provider" },
   operator: { loginPath: "/operator/login", authenticatedPath: "/operator" }
 };
@@ -23,7 +22,7 @@ const profileLandingPolicies: Record<string, LandingPolicy> = {
   "application-core": workspaceLandingPolicies.app
 };
 
-const INTERNAL_PATH = /^(?:\/(?:app|console|geo|provider|operator|home|manage|analyze|admin|account)(?:\/|$)|\/$)/;
+const INTERNAL_PATH = /^(?:\/(?:app|console|provider|operator|home|manage|analyze|admin|account)(?:\/|$)|\/$)/;
 
 function normalizedHostname(hostname: string): string {
   return hostname.trim().toLowerCase().split(":", 1)[0];
@@ -44,7 +43,7 @@ export function isApplicationPath(pathname: string): boolean {
 }
 
 export function isGeoPath(pathname: string): boolean {
-  return pathname === "/geo" || pathname.startsWith("/geo/");
+  return pathname === "/operator/geo" || pathname.startsWith("/operator/geo/");
 }
 
 export function isProviderPath(pathname: string): boolean {
@@ -147,10 +146,6 @@ export function isApplicationEntryPath(pathname: string, profile: string | null 
   return pathname === "/" && defaultLoginPath(profile) === "/app/login";
 }
 
-export function isGeoEntryPath(pathname: string, profile: string | null | undefined): boolean {
-  return pathname === "/" && defaultLoginPath(profile) === "/geo/login";
-}
-
 /**
  * Application sessions are intentionally a separate identity contract from
  * the appliance's local operator sessions. The application OTP service will
@@ -163,9 +158,6 @@ export function isApplicationSession(session: Pick<Session, "domain" | "authMeth
 export function workspaceForPath(pathname: string, profile?: string | null): Workspace {
   if (isApplicationPath(pathname) || isApplicationEntryPath(pathname, profile)) {
     return "app";
-  }
-  if (isGeoPath(pathname) || isGeoEntryPath(pathname, profile)) {
-    return "geo";
   }
   if (isProviderPath(pathname)) {
     return "provider";
@@ -223,7 +215,7 @@ export function safeNextPath(raw: string | null | undefined, fallback = "/home")
   if (/[\\\u0000-\u0020]/.test(value)) return fallback;
   const url = new URL(value, "https://workspace.invalid");
   const path = url.pathname.replace(/\/$/, "") || "/";
-  if (["/login", "/console/login", "/app/login", "/geo/login", "/provider/login", "/operator/login", "/setup"].includes(path)) return fallback;
+  if (["/login", "/console/login", "/app/login", "/provider/login", "/operator/login", "/setup"].includes(path)) return fallback;
   return INTERNAL_PATH.test(url.pathname) ? url.pathname + url.search + url.hash : fallback;
 }
 
@@ -243,9 +235,6 @@ export function loginDestination(pathname: string, search: string, profile?: str
       return "/app";
     }
     return pathname;
-  }
-  if (isGeoPath(pathname)) {
-    return pathname === "/geo/login" ? "/geo" : pathname;
   }
   if (isProviderPath(pathname)) {
     return pathname === "/provider/login" ? "/provider" : pathname;

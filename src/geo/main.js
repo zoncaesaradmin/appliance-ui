@@ -5,10 +5,11 @@ import { TerraDraw, TerraDrawModeUndoRedo, TerraDrawPolygonMode, TerraDrawSelect
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 import { loadAuth } from '../auth.ts';
 import { client } from '../lib/api.ts';
-import { redirectIfGeoSessionExpired, returnToGeoSignIn } from './session.js';
+import { redirectIfGeoSessionExpired, requireGeoOperator, returnToGeoSignIn } from './session.js';
 import { createOfflineBasemapStyle, updateOfflineGrid } from './basemap.js';
 import { parseCoordinates } from './coordinates.js';
 import { zoneSaveIntent } from './editor-state.js';
+import { loadAllZones } from './zone-pages.js';
 import { editorView } from './editor-view.js';
 import './style.css';
 import './vertices.css';
@@ -21,6 +22,7 @@ const $ = selector => document.querySelector(selector);
 const defaultOperatorAccountID = 'default-operator-account';
 const finishKey = 'Enter';
 let draw, selected = null, zones = [], dirty = false, loadingZone = false;
+let hasWritePermission = false;
 let canWrite = false, saving = false, drawing = false, drafting = false;
 let confirmedSaveID = null;
 let listRequest;
@@ -215,7 +217,9 @@ async function request(path, options = {}, retryAuth = true) {
 async function refreshZones() {
   $('#refresh').disabled = true;
   try {
-    zones = await request('zones?order=name.asc');
+    const result = await loadAllZones(request);
+    zones = result.zones;
+    canWrite = hasWritePermission && result.editable;
     renderZones();
     if (confirmedSaveID) {
       const saved = zones.find(zone => zone.id === confirmedSaveID);
@@ -472,7 +476,7 @@ window.addEventListener('pageshow', async event => {
 });
 $('#sign-out').addEventListener('click', async () => {
   await client.logout().catch(() => undefined);
-  window.location.replace('/geo/login');
+  window.location.replace('/operator/login');
 });
 
 $('#save').addEventListener('submit', async event => {
@@ -492,23 +496,22 @@ $('#save').addEventListener('submit', async event => {
   feedback('#status', '');
   updateControls();
   try {
-    const savedID = await request('editor/rpc/save_zone', {
-      method: 'POST',
+    const savedZone = await request(selected ? `zones/${encodeURIComponent(selected.id)}` : 'zones', {
+      method: selected ? 'PUT' : 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
-        p_name: name,
-        p_description: $('#description').value,
-        p_zone_type: $('#zone-type').value,
-        p_access_scope: $('#access-scope').value,
-        p_geometry: feature.geometry,
-        p_id: selected?.id || null,
-        p_revision: selected?.revision || null,
+        name: name,
+        description: $('#description').value,
+        zone_type: $('#zone-type').value,
+        access_scope: $('#access-scope').value,
+        geometry: feature.geometry,
+        ...(selected ? { revision: selected.revision } : {}),
       }),
     });
     dirty = false;
     // A list request started before the write may still hold an older revision.
     if (listRequest) await listRequest;
-    confirmedSaveID = savedID;
+    confirmedSaveID = savedZone.id;
     await refresh();
     const message = intent === 'create' ? 'Microzone created.' : 'Microzone updated.';
     feedback('#status', confirmedSaveID ? message + ' Refresh saved zones in the Zones drawer to continue editing.' : message);
@@ -554,8 +557,9 @@ $('#export').addEventListener('click', () => {
 
 async function refreshEditor() {
   try {
-    const session = await client.getSession();
-    canWrite = session.permissions?.includes('geo.write') ?? false;
+    const session = requireGeoOperator(await client.getSession());
+    hasWritePermission = session.permissions?.includes('geo.write') ?? false;
+    canWrite = false;
     updateControls();
     return await refresh();
   } catch (error) {

@@ -1,14 +1,13 @@
 import type React from "react";
 import { BrandMark } from "../components";
 
-type BootAudience = "app" | "console" | "geo" | "provider" | "operator";
+type BootAudience = "app" | "console" | "provider" | "operator";
 
 export function BootScreen(props: { message: string; error?: boolean; reconnecting?: boolean; audience?: BootAudience; onRetry?: () => void }): React.JSX.Element {
   const retry = props.onRetry && <button className="button button--secondary" type="button" onClick={props.onRetry}>Retry</button>;
   if (props.audience && props.audience !== "console") {
     const identity = {
       app: { logo: "/logo-square.png", label: "Zonited" },
-      geo: { logo: "/logo-square.png", label: "Geo-Zone" },
       provider: { logo: "/provider-logo-square.png", label: "Zonited Provider" },
       operator: { logo: "/logo-circle.png", label: "Zonited Operator" }
     }[props.audience];

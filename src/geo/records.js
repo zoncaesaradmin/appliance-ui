@@ -2,7 +2,8 @@ import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { loadAuth } from "../auth.ts";
 import { client } from "../lib/api.ts";
-import { redirectIfGeoSessionExpired, returnToGeoSignIn } from "./session.js";
+import { redirectIfGeoSessionExpired, requireGeoOperator, returnToGeoSignIn } from "./session.js";
+import { loadAllZones } from "./zone-pages.js";
 import { setRecordsStatus } from "./records-status.js";
 import { createOfflineBasemapStyle, updateOfflineGrid } from "./basemap.js";
 import { featureCollectionBounds, formatCenterCoordinates as formatMapCenterCoordinates, registryMapDefaultCenter, zoneCenterCoordinates, zoneFeatureCollection } from "./records-map.js";
@@ -18,8 +19,9 @@ root.innerHTML = `
     <header class="records-header">
       <div class="brand"><span class="brand-mark">◈</span><span>GEO-ZONE<small>GEOGRAPHIC WORKSPACE</small></span></div>
       <nav class="records-header__links" aria-label="Geo workspace">
-        <a class="records-back" href="/geo/snapshots">Snapshots</a>
-        <a class="records-back" href="/geo">← Editor</a>
+        <a class="records-back" href="/operator">Operator</a>
+        <a class="records-back" href="/operator/geo/snapshots">Snapshots</a>
+        <a class="records-back" href="/operator/geo">← Editor</a>
       </nav>
     </header>
     <main class="records-main">
@@ -86,7 +88,7 @@ root.innerHTML = `
           <div><dt>Updated</dt><dd id="zone-details-updated"></dd></div>
         </dl>
         <p id="zone-details-description" class="records-details__description"></p>
-        <div class="records-dialog__actions"><a id="zone-details-editor" class="primary" href="/geo">Open in editor ↗</a><button id="zone-details-dismiss" class="secondary" type="button">Close</button></div>
+        <div class="records-dialog__actions"><a id="zone-details-editor" class="primary" href="/operator/geo">Open in editor ↗</a><button id="zone-details-dismiss" class="secondary" type="button">Close</button></div>
       </section>
     </div>
   </div>`;
@@ -108,6 +110,8 @@ let registryMapReady = null;
 let selectedMapZoneID = null;
 let mapPopup = null;
 let listRead = 0;
+let hasWritePermission = false;
+let canWrite = false;
 
 function rememberRegistry() {
   window.history.replaceState({ ...window.history.state, geoRegistry: { page, term: activeTerm, view: activeView } }, "");
@@ -179,6 +183,8 @@ function closeActions(restoreFocus = false) {
 
 function updateSelectionUI() {
   const selectedCount = selectedZoneIDs.size;
+  $("#records-bulk-actions").hidden = !canWrite;
+  $("#records-select-all").hidden = !canWrite;
   const bulkTrigger = $("#records-bulk-actions-trigger");
   const bulkDelete = $("#records-bulk-delete");
   const selectAll = $("#records-select-all");
@@ -328,8 +334,7 @@ async function loadMapZones(force = false) {
   $("#records-map-status").textContent = "Loading…";
   try {
     if (force || !allZones) {
-      const result = await request("zones");
-      allZones = Array.isArray(result) ? result : [];
+      allZones = (await loadAllZones(request)).zones;
     }
     $("#records-map-count").textContent = allZones.length === 1 ? "1 saved microzone" : `${allZones.length.toLocaleString()} saved microzones`;
     await renderRegistryMap(allZones);
@@ -384,6 +389,7 @@ function render() {
     checkbox.checked = selectedZoneIDs.has(zone.id);
     checkbox.setAttribute("aria-label", `Select ${zone.name || "unnamed microzone"}`);
     checkbox.addEventListener("change", () => setZoneSelected(zone.id, checkbox.checked));
+    checkbox.hidden = !canWrite;
     selection.append(checkbox);
     const name = document.createElement("td");
     name.className = "record-name";
@@ -417,7 +423,7 @@ function openDetails(zone) {
   $("#zone-details-perimeter").textContent = formatLength(zone.perimeter_m);
   $("#zone-details-updated").textContent = formatDate(zone.updated_at);
   $("#zone-details-description").textContent = zone.description || "No description provided.";
-  $("#zone-details-editor").href = `/geo?zone=${encodeURIComponent(zone.id)}`;
+  $("#zone-details-editor").href = `/operator/geo?zone=${encodeURIComponent(zone.id)}`;
   $("#zone-details").hidden = false;
   $("#zone-details-close").focus();
 }
@@ -438,8 +444,9 @@ async function loadPage(nextPage = page) {
   try {
     const params = new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize) });
     if (activeTerm) params.set("q", activeTerm);
-    const result = await request(`zones/search?${params.toString()}`);
+    const result = await request(`zones?${params.toString()}`);
     if (read !== listRead) return;
+    canWrite = hasWritePermission && result.editable !== false;
     zones = Array.isArray(result.zones) ? result.zones : [];
     total = Number.isFinite(Number(result.total)) ? Number(result.total) : zones.length;
     const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
@@ -536,7 +543,8 @@ document.addEventListener("click", (event) => {
 });
 
 try {
-  await client.getSession();
+  const session = requireGeoOperator(await client.getSession());
+  hasWritePermission = session.permissions?.includes("geo.write") ?? false;
   $("#records-search").value = activeTerm;
   if (savedView?.view === "map") switchRegistryView("map");
   await loadPage();

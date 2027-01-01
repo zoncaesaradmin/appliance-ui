@@ -109,7 +109,7 @@ export function App(): React.JSX.Element {
 
   useEffect(() => {
     const office = audience === "provider" && (workType === "office" || location.pathname === "/provider/office");
-    document.title = office ? "Zonity Admin Team" : audience === "provider" ? "Zonited provider" : audience === "operator" ? "Zonited operator" : audience === "app" || audience === "geo" ? "Zonited" : "Zon Appliance";
+    document.title = office ? "Zonity Admin Team" : audience === "provider" ? "Zonited provider" : audience === "operator" ? "Zonited operator" : audience === "app" ? "Zonited" : "Zon Appliance";
   }, [location.pathname, audience, workType]);
 
   useEffect(() => {
@@ -263,9 +263,13 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     const pathname = location.pathname;
     const applicationPath = audience === "app";
-    const geoPath = audience === "geo";
     const providerPath = audience === "provider";
     const operatorPath = audience === "operator";
+    if (operatorPath && shellState.session?.operatorMember === false) {
+      clearAuth();
+      setShellState(current => ({ ...current, session: null }));
+      return;
+    }
     const discoveryPath = pathname === "/app/discover" && new URLSearchParams(location.search).get("token") !== null;
     if (shellState.booting || bootError) {
       return;
@@ -296,7 +300,7 @@ export function App(): React.JSX.Element {
       navigate(entry.loginPath, true);
       return;
     }
-    if (shellState.initialized && !shellState.session && !applicationAuthenticated && !providerAuthenticated && !discoveryPath && !geoPath && pathname !== "/console/login" && pathname !== "/app/login" && pathname !== "/provider/login" && pathname !== "/operator/login") {
+    if (shellState.initialized && !shellState.session && !applicationAuthenticated && !providerAuthenticated && !discoveryPath && pathname !== "/console/login" && pathname !== "/app/login" && pathname !== "/provider/login" && pathname !== "/operator/login") {
       // On audience hosts, /console/login is a legacy audience alias. Keep the
       // console sign-in form on an explicit console deep link instead.
       if (audience === "console" && resolveWorkspace("/console/login", window.location.hostname).workspace !== "console") return;
@@ -305,7 +309,7 @@ export function App(): React.JSX.Element {
     }
     if (
       shellState.session &&
-      (pathname === "/" || pathname === "/login" || pathname === "/home" || pathname === "/console/login" || pathname === "/app/login" || pathname === "/geo/login" || pathname === "/provider/login" || pathname === "/operator/login" || pathname === "/setup")
+      (pathname === "/" || pathname === "/login" || pathname === "/home" || pathname === "/console/login" || pathname === "/app/login" || pathname === "/provider/login" || pathname === "/operator/login" || pathname === "/setup")
     ) {
       const destination = pathname === "/" ? entry.authenticatedPath : loginDestination(pathname, location.search, shellState.profile);
       navigate(!isSystemAdministrator(shellState.session) && destination === "/home" ? "/operator" : destination, true);

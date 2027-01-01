@@ -22,22 +22,22 @@ for (const viewport of [{ width: 320, height: 760 }, wide]) {
       { snapshotId: latest, exportedAt: "2026-12-22T12:00:00Z", zoneCount: 2, compressedBytes: 4096 },
       { snapshotId: older, exportedAt: "2026-12-21T12:00:00Z", zoneCount: 1, compressedBytes: 2048 }
     ] } }));
-    await page.route("**/api/v1/geo/snapshots/*/load", async route => {
+    await page.route("**/api/v1/geo/snapshots/apply", async route => {
       expect(route.request().method()).toBe("POST");
-      const id = new URL(route.request().url()).pathname.split("/").at(-2)!;
+      const id = route.request().postDataJSON().snapshotId;
       writes.push(id);
       if (writes.length === 1) return route.fulfill({ status: 409, body: "another Geo write is in progress" });
       activeZone = zones.restored;
       return route.fulfill({ json: { snapshotId: id, zoneCount: 1 } });
     });
-    await page.route("**/api/v1/geo/zones/search?**", route => route.fulfill({ json: {
+    await page.route("**/api/v1/geo/zones?**", route => route.fulfill({ json: {
       total: 1, limit: 25, offset: 0, zones: [{
         id: "2ddd1784-e279-4767-a247-79ec8ad46454", name: activeZone, zone_type: "residential",
         center_latitude: 12.9, center_longitude: 77.6, area_sq_m: 100, updated_at: "2026-12-22T12:00:00Z"
       }]
     } }));
 
-    await page.goto("/geo/snapshots");
+    await page.goto("/operator/geo/snapshots");
     await expect(page.getByText("2 snapshots", { exact: true })).toBeVisible();
     const actions = page.getByLabel(`Actions for snapshot ${older}`);
     const load = page.getByRole("button", { name: `Load snapshot ${older}` });
@@ -106,7 +106,7 @@ for (const viewport of [{ width: 320, height: 760 }, wide]) {
       return route.fulfill({ status: 204 });
     });
 
-    await page.goto("/geo/snapshots");
+    await page.goto("/operator/geo/snapshots");
     await expect(page.getByText("2 snapshots", { exact: true })).toBeVisible();
     const actions = page.getByLabel(`Actions for snapshot ${latest}`);
     const remove = page.getByRole("button", { name: `Delete snapshot ${latest}` });

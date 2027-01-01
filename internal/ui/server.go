@@ -159,7 +159,7 @@ func (s *Server) spa(w http.ResponseWriter, r *http.Request) {
 		s.serveProviderIndex(w, r)
 		return
 	}
-	if path == "geo" || strings.HasPrefix(path, "geo/") {
+	if path == "operator/geo" || strings.HasPrefix(path, "operator/geo/") {
 		s.serveGeoIndex(w, r)
 		return
 	}

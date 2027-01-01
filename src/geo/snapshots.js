@@ -10,9 +10,8 @@ const root = document.querySelector("#geo-app");
 root.innerHTML = `
   <div class="records-page">
     <header class="records-header">
-      <div class="brand"><span class="brand-mark">◈</span><span>GEO-ZONE<small>GEOGRAPHIC WORKSPACE</small></span></div>
+      <a class="brand" href="/operator" aria-label="Operator dashboard"><span class="brand-mark" aria-hidden="true">◈</span><span>Operator</span></a>
       <nav class="records-header__links" aria-label="Geo workspace">
-        <a class="records-back" href="/operator">Operator</a>
         <a class="records-back" href="/operator/geo/zones">Registry</a>
         <a class="records-back" href="/operator/geo">← Editor</a>
       </nav>

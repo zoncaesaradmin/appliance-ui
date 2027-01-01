@@ -4,15 +4,12 @@
   height: auto;
   padding: 4px clamp(12px, 3vw, 28px);
 }
-.geo-editor-header .brand { gap: 6px; white-space: nowrap; color: inherit; text-decoration: none; min-height: 44px; align-items: center; }
-.geo-editor-header .brand:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .geo-editor-header h1 {
   flex: 1;
   margin: 0;
   font-size: clamp(14px, 2.2vw, 19px);
   letter-spacing: normal;
 }
-.geo-editor-header .text-button { color: inherit; white-space: nowrap; }
 
 #geo-app:has(.geo-workspace) {
   display: flex;
@@ -35,7 +32,7 @@
   --panel-width: 23rem;
 }
 .geo-workspace [hidden] { display: none !important; }
-.geo-workspace button, .geo-editor-header button { min-height: 44px; min-width: 44px; }
+.geo-workspace button { min-height: 44px; min-width: 44px; }
 .geo-workspace .maplibregl-ctrl button { min-height: 0; min-width: 0; }
 .geo-workspace button:disabled { opacity: .58; cursor: default; }
 .geo-workspace :is(button, a, input, textarea, select, summary):focus-visible {
@@ -171,8 +168,6 @@
 }
 
 @media (max-width: 760px) {
-  .geo-editor-header .brand { font-size: 11px; letter-spacing: .08em; }
-  .geo-editor-header .brand-mark { font-size: 20px; }
   .geo-map-start { flex-direction: column; align-items: flex-start; }
   .geo-map-start :is(button, a) { padding-inline: 8px; }
   .geo-workspace:has(.geo-context-card:not([hidden])) .maplibregl-ctrl-bottom-right {

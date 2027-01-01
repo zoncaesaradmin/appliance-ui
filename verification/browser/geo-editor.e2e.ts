@@ -259,17 +259,37 @@ test("opens a linked zone with Geo read permission and hides the write controls"
   await expect(zoneDetails.getByRole("button", { name: "Export GeoJSON" })).toBeEnabled();
 });
 
-test("opens Geo from the existing operator session with a dashboard return link", async ({ page, arrange }) => {
+test("opens all Geo pages from the existing operator session with dashboard return links", async ({ page, arrange }) => {
   await arrange({ operator: true });
   await page.route("**/api/v1/capabilities", route => route.fulfill({ json: { profile: "application-core", capabilities: ["geo-zone-editor", "geo-data-api"] } }));
   await page.route("**/api/v1/auth/session", route => route.fulfill({ json: { operatorUserId: "operator", username: "operator", operatorMember: true, permissions: ["providers.manage", "geo.read", "geo.write"] } }));
   await page.route("**/api/v1/operator/overview", route => route.fulfill({ json: { pending_request_count: 0, enabled_offering_count: 0, provider_count: 0, provider_statistics_available: true, recent_pending_requests: [] } }));
   await page.route(listPath, route => route.fulfill({ json: { zones: [], total: 0, editable: true } }));
+  await page.route("**/api/v1/geo/snapshots", route => route.fulfill({ json: { prefix: "", snapshots: [] } }));
+  const sessionControlName = /(?:sign|log)\s*(?:in|out)/i;
+  const sessionControls = page.getByRole("button", { name: sessionControlName }).or(page.getByRole("link", { name: sessionControlName }));
+  const operatorDashboard = page.getByRole("link", { name: "Operator dashboard" });
   await page.goto("/operator");
   await page.getByRole("navigation", { name: "Operator workspace" }).getByRole("link", { name: "Geo", exact: true }).click();
   await expect(page).toHaveURL(/\/operator\/geo$/);
   await expect(page.getByRole("heading", { name: "Microzone editor" })).toBeVisible();
-  await page.getByRole("link", { name: "Operator dashboard" }).click();
+  await expect(sessionControls).toHaveCount(0);
+  await operatorDashboard.click();
+  await expect(page).toHaveURL(/\/operator$/);
+  await expect(page.getByRole("navigation", { name: "Operator workspace" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Operator workspace" }).getByRole("link", { name: "Geo", exact: true }).click();
+  await page.getByRole("link", { name: "Full registry" }).click();
+  await expect(page).toHaveURL(/\/operator\/geo\/zones$/);
+  await expect(page.getByRole("heading", { name: "Saved microzones" })).toBeVisible();
+  await expect(sessionControls).toHaveCount(0);
+  await operatorDashboard.click();
+  await expect(page).toHaveURL(/\/operator$/);
+  await page.getByRole("navigation", { name: "Operator workspace" }).getByRole("link", { name: "Geo", exact: true }).click();
+  await page.getByRole("link", { name: "Snapshots", exact: true }).click();
+  await expect(page).toHaveURL(/\/operator\/geo\/snapshots$/);
+  await expect(page.getByRole("heading", { name: "Snapshots" })).toBeVisible();
+  await expect(sessionControls).toHaveCount(0);
+  await operatorDashboard.click();
   await expect(page).toHaveURL(/\/operator$/);
   await expect(page.getByRole("navigation", { name: "Operator workspace" })).toBeVisible();
 });

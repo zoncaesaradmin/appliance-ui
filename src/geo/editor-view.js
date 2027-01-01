@@ -3,7 +3,6 @@ export const editorView = `
 <header class="geo-editor-header">
   <a class="brand" href="/operator" aria-label="Operator dashboard"><span class="brand-mark" aria-hidden="true">◈</span><span>Operator</span></a>
   <h1>Microzone editor</h1>
-  <button id="sign-out" class="text-button" type="button">Sign out</button>
 </header>
 <main class="geo-workspace" data-panel="">
   <div id="map" aria-label="Interactive map" tabindex="-1"></div>

@@ -474,11 +474,6 @@ window.addEventListener('pageshow', async event => {
     openZone(current);
   }
 });
-$('#sign-out').addEventListener('click', async () => {
-  await client.logout().catch(() => undefined);
-  window.location.replace('/operator/login');
-});
-
 $('#save').addEventListener('submit', async event => {
   event.preventDefault();
   const feature = polygon();

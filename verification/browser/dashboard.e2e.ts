@@ -85,7 +85,9 @@ test("member dashboard keeps ongoing activity above swipeable advertisements and
   await expect(water).toHaveAttribute("aria-current", "true");
   await expect(advertisements.getByRole("button", { name: "Resume ad rotation" })).toBeVisible();
 
-  const track = await advertisements.locator(".dashboard-advertisement__track").boundingBox();
+  const trackLocator = advertisements.locator(".dashboard-advertisement__track");
+  await expect.poll(() => trackLocator.evaluate(element => element.scrollLeft)).toBe(0);
+  const track = await trackLocator.boundingBox();
   const session = await page.context().newCDPSession(page);
   const y = Math.round(track!.y + track!.height / 2);
   const start = Math.round(track!.x + track!.width - 16);

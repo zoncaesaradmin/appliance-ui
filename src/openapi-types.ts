@@ -1835,8 +1835,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Request membership of a nearby zonity
-         * @description Discovery token alone cannot authorize joining. The submitted location must be within 10 km of the authoritative center of a zonity visible to the customer, matching the maximum nearby search radius. The service records the submitted point and time of the first request for this zonity. Retries preserve that record. A pending or declined request is returned with its original decision. An active member receives an already_member conflict regardless of the submitted membership type. A revoked membership cannot be restored by retrying the join request. A customer can have one active resident membership and one active non-resident membership in different zonities.
+         * Request Zonity membership and selected unit associations
+         * @description Authenticated customers select a visible nearby Zonity and may submit a published unit, relationship and optional Admin requests together. Each relationship or role has an independent approval and activation status. The submitted location must be within 10 km of the authoritative Zonity center. A membership-only request can declare resident or non-resident status.
          */
         post: operations["requestCustomerZoneMembership"];
         delete?: never;
@@ -3544,16 +3544,55 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read the Zonity unit directory */
+        /**
+         * Read the Zonity unit directory
+         * @description Read published unit choices. Members can access their Zonity without a new location. Prospective members provide an eligible nearby location.
+         */
         get: operations["getMemberUnitDirectory"];
-        /** Save a selection from the Zonity unit directory */
-        put: operations["selectMemberUnit"];
+        put?: never;
         /** Report a missing unit or find an existing active unit */
         post: operations["reportMissingMemberUnit"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/app/v1/onboarding/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List customer and scoped Unit Admin approval requests */
+        get: operations["listCustomerApprovalWorkflows"];
+        put?: never;
+        /** Submit unit association or membership workflow */
+        post: operations["submitCustomerApprovalWorkflow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review a request as an eligible Unit Admin */
+        patch: operations["decideUnitApprovalWorkflow"];
+        trace?: never;
+    };
+    "/api/provider/v1/office/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Zonity and unit requests for the Zonity Admin Team */
+        get: operations["listZonityAdminApprovalWorkflows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review an authorized Zonity or unit request */
+        patch: operations["decideZonityAdminApprovalWorkflow"];
         trace?: never;
     };
     "/api/v1/webui/bridge/consume": {
@@ -5977,6 +6016,8 @@ export interface components {
             name: string;
             retired?: boolean;
             prefix?: string;
+            has_owner?: boolean;
+            has_admin?: boolean;
         };
         MemberUnitDirectory: {
             selected?: components["schemas"]["MemberUnitChoice"];
@@ -5986,9 +6027,7 @@ export interface components {
             total?: number;
             next_offset?: number;
             units: components["schemas"]["MemberUnitChoice"][];
-        };
-        MemberUnitSelection: {
-            unit_id: string;
+            has_zonity_admin?: boolean;
         };
         GeoZoneCreate: {
             /** @description Nonblank and at most 120 UTF-8 bytes. */
@@ -6035,6 +6074,51 @@ export interface components {
             contentSha256?: string;
             lastError?: string;
             storageUnavailable?: boolean;
+        };
+        ZonityUnitAssociationSelection: {
+            request_id: string;
+            unit_id: string;
+            /** @enum {string} */
+            relationship: "occupant" | "occupying_owner" | "non_occupying_owner";
+            request_zone_admin?: boolean;
+            request_unit_admin?: boolean;
+        };
+        ZonityApprovalWorkflow: {
+            id: string;
+            kind: string;
+            /** @enum {string} */
+            scope: "zonity" | "unit";
+            target_id: string;
+            unit_id?: string;
+            unit_name?: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "withdrawn" | "superseded";
+            /** @enum {string} */
+            activation: "waiting" | "effective" | "closed";
+            version: number;
+            review_required: boolean;
+        };
+        ZonityApprovalWorkflowList: {
+            workflows: components["schemas"]["ZonityApprovalWorkflow"][];
+        };
+        ZonityApprovalSubmission: {
+            request_id: string;
+            unit_id?: string;
+            /** @enum {string} */
+            kind: "unit-membership" | "unit-ownership-claim" | "unit-admin-appointment" | "unit-membership-withdrawal" | "unit-ownership-withdrawal" | "unit-admin-resignation" | "zone-membership-withdrawal" | "zone-admin-appointment";
+        } | {
+            association: components["schemas"]["ZonityUnitAssociationSelection"];
+        };
+        ZonityApprovalDecision: {
+            request_id: string;
+            /** @enum {string} */
+            scope: "zonity" | "unit";
+            decision: {
+                /** @enum {string} */
+                status: "approved" | "rejected";
+                version: number;
+                reason?: string;
+            };
         };
         IdentityChannelSubject: {
             operator_account_id: string;
@@ -6330,6 +6414,7 @@ export interface components {
                     status: string;
                     approval_mode: string;
                     distance_km: number;
+                    workflows?: components["schemas"]["ZonityApprovalWorkflow"][];
                 };
             };
         };
@@ -10018,10 +10103,11 @@ export interface operations {
                     /** @description Accepted but not used to authorize membership. */
                     discovery_token?: string;
                     zone_id: string;
-                    membership_type: components["schemas"]["ZonityMembershipType"];
+                    membership_type?: components["schemas"]["ZonityMembershipType"];
                     latitude: number;
                     longitude: number;
-                };
+                    association?: components["schemas"]["ZonityUnitAssociationSelection"];
+                } | unknown | unknown;
             };
         };
         responses: {
@@ -17739,6 +17825,8 @@ export interface operations {
                 prefix?: string;
                 limit?: number;
                 offset?: number;
+                latitude?: number;
+                longitude?: number;
             };
             header?: never;
             path?: never;
@@ -17759,42 +17847,6 @@ export interface operations {
             401: components["responses"]["OfficeFailure"];
             403: components["responses"]["OfficeFailure"];
             404: components["responses"]["OfficeFailure"];
-            503: components["responses"]["OfficeFailure"];
-        };
-    };
-    selectMemberUnit: {
-        parameters: {
-            query: {
-                zonity_id: components["parameters"]["UnitDirectoryZonity"];
-            };
-            header: {
-                /** @description Must exactly equal the configured origin for this audience. */
-                Origin: components["parameters"]["ApplicationOrigin"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberUnitSelection"];
-            };
-        };
-        responses: {
-            /** @description Current directory or saved selection. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MemberUnitChoice"];
-                };
-            };
-            400: components["responses"]["OfficeFailure"];
-            401: components["responses"]["OfficeFailure"];
-            403: components["responses"]["OfficeFailure"];
-            404: components["responses"]["OfficeFailure"];
-            409: components["responses"]["OfficeFailure"];
-            415: components["responses"]["OfficeFailure"];
             503: components["responses"]["OfficeFailure"];
         };
     };
@@ -17823,6 +17875,168 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberUnitReportResult"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    listCustomerApprovalWorkflows: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped approval workflow result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonityApprovalWorkflowList"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    submitCustomerApprovalWorkflow: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+            };
+            header: {
+                /** @description Must exactly equal the configured origin for this audience. */
+                Origin: components["parameters"]["ApplicationOrigin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZonityApprovalSubmission"];
+            };
+        };
+        responses: {
+            /** @description Scoped approval workflow result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonityApprovalWorkflowList"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    decideUnitApprovalWorkflow: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+            };
+            header: {
+                /** @description Must exactly equal the configured origin for this audience. */
+                Origin: components["parameters"]["ApplicationOrigin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZonityApprovalDecision"];
+            };
+        };
+        responses: {
+            /** @description Scoped approval workflow result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonityApprovalWorkflow"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            409: components["responses"]["OfficeFailure"];
+            415: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    listZonityAdminApprovalWorkflows: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoped approval workflow result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonityApprovalWorkflowList"];
+                };
+            };
+            400: components["responses"]["OfficeFailure"];
+            401: components["responses"]["OfficeFailure"];
+            403: components["responses"]["OfficeFailure"];
+            404: components["responses"]["OfficeFailure"];
+            503: components["responses"]["OfficeFailure"];
+        };
+    };
+    decideZonityAdminApprovalWorkflow: {
+        parameters: {
+            query: {
+                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+            };
+            header: {
+                /** @description Must exactly equal the configured origin for this audience. */
+                Origin: components["parameters"]["ApplicationOrigin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZonityApprovalDecision"];
+            };
+        };
+        responses: {
+            /** @description Scoped approval workflow result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonityApprovalWorkflow"];
                 };
             };
             400: components["responses"]["OfficeFailure"];

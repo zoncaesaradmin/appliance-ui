@@ -11,7 +11,7 @@ import { stubNativeDialog } from "../test/nativeDialog";
 
 stubNativeDialog();
 
-const api = vi.hoisted(() => ({ memberships: vi.fn(), nearby: vi.fn(), join: vi.fn(), session: vi.fn() }));
+const api = vi.hoisted(() => ({ memberships: vi.fn(), nearby: vi.fn(), units: vi.fn(), join: vi.fn(), session: vi.fn() }));
 const navigate = vi.hoisted(() => vi.fn());
 const commerce = vi.hoisted(() => ({ menus: vi.fn(), activity: vi.fn(), saveFeedback: vi.fn(), cart: vi.fn(), menu: vi.fn(), quantity: vi.fn(), checkout: vi.fn(), advertisements: vi.fn() }));
 vi.mock("../workspaces/commerce/api", async (original) => ({ ...await original<typeof import("../workspaces/commerce/api")>(), commerceAPI: commerce }));
@@ -44,6 +44,7 @@ beforeEach(() => {
   ] });
   api.memberships.mockResolvedValue({ memberships: [] });
   api.nearby.mockResolvedValue({ zones: [zone] });
+  api.units.mockResolvedValue({ units: [] });
   api.join.mockResolvedValue(approved);
   api.session.mockResolvedValue({ authenticated: true });
 });
@@ -465,7 +466,7 @@ it("shows the join result and opens the membership table from the customer heade
   expect(statusLink().getAttribute("aria-current")).toBe("page");
   expect(element.querySelector("main h1")?.textContent).toBe("My Zonities");
   expect(Array.from(element.querySelectorAll("main thead th"), cell => cell.textContent)).toEqual(["Zonity", "Membership type"]);
-  expect(Array.from(element.querySelectorAll("main tbody :is(th, td)"), cell => cell.textContent)).toEqual([zone.name, "Resident"]);
+  expect(Array.from(element.querySelectorAll("main tbody :is(th, td)"), cell => cell.textContent)).toEqual([zone.name + "Manage membership", "Resident"]);
   expect(api.memberships).toHaveBeenCalledTimes(2);
 });
 
@@ -477,7 +478,7 @@ it("lists every zonity with its recorded membership type and handles missing leg
   ] });
   await open("/app/memberships");
   expect(Array.from(element.querySelectorAll("tbody tr"), row => Array.from(row.children, cell => cell.textContent))).toEqual([
-    ["North Court", "Resident"], ["South Court", "Non-resident"], ["East Court", "Unspecified"]
+    ["North CourtManage membership", "Resident"], ["South CourtManage membership", "Non-resident"], ["East CourtManage membership", "Unspecified"]
   ]);
   expect(commerce.menus).not.toHaveBeenCalled();
 });
@@ -512,7 +513,7 @@ it("lets an existing resident join another zonity from My Zonities and refreshes
   });
   navigate.mockImplementation(renderShell);
   await openShell("/app/memberships");
-  expect(element.querySelector("main tbody tr")?.textContent).toBe("North CourtResident");
+  expect(element.querySelector("main tbody tr")?.textContent).toBe("North CourtManage membershipResident");
   await click("Join a Zonity");
   await act(async () => element.querySelector<HTMLInputElement>('dialog input[type="radio"]')!.click());
   await chooseMembershipType("non_resident");
@@ -522,7 +523,7 @@ it("lets an existing resident join another zonity from My Zonities and refreshes
   expect(element.querySelector('main [role="status"]')?.textContent).toBe(`You joined ${zone.name}.`);
   await openShell("/app/memberships");
   expect(Array.from(element.querySelectorAll("main tbody tr"), row => Array.from(row.children, cell => cell.textContent))).toEqual([
-    ["North Court", "Resident"], [zone.name, "Non-resident"]
+    ["North CourtManage membership", "Resident"], [zone.name + "Manage membership", "Non-resident"]
   ]);
   expect(commerce.menus).not.toHaveBeenCalled();
 });
@@ -794,3 +795,24 @@ it("shows submitted feedback as read-only on a completed order", async () => {
   expect(element.querySelector(".order-feedback__saved")?.textContent).toBe("Feedback submitted1 / 5Order not servedNot delivered");
   expect(element.querySelector(".order-feedback button, .order-feedback form")).toBeNull();
 });
+
+for (const surface of ["dialog", "page"] as const) {
+  it(`submits selected Zonity Unit and optional Admin roles from ${surface}`, async () => {
+    api.units.mockResolvedValue({ units: [
+      { id: "unit-a", name: "145-001" },
+      { id: "unit-b", name: "146-001", has_owner: true, has_admin: true }
+    ], total: 2 });
+    await render(surface);
+    await act(async () => element.querySelector<HTMLInputElement>('input[type="radio"]')!.click());
+    await chooseMembershipType("unit-b");
+    await chooseMembershipType("occupying_owner");
+    expect(element.textContent).toContain("The existing Unit Admin Team reviews requests.");
+    const checkboxes = Array.from(element.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+    await act(async () => checkboxes.forEach(checkbox => checkbox.click()));
+    await click("Request access");
+    expect(api.join).toHaveBeenCalledWith(zone.id, 12, 77, "resident", expect.objectContaining({
+      request_id: expect.any(String), unit_id: "unit-b", relationship: "occupying_owner",
+      request_zone_admin: true, request_unit_admin: true
+    }));
+  });
+}

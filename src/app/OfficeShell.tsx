@@ -11,6 +11,7 @@ import { requestJSON } from "../platform/api/transport";
 import { customerWorkspaceHref } from "../lib/workspace";
 import { workspaceApps } from "../offerings/MiniAppLinks";
 import { ActionFeedback, ResourceState } from "../platform/components/AsyncFeedback";
+import { ApprovalWorkflowPanel } from "../workspaces/customer/ApprovalWorkflowPanel";
 import { UnitDirectoryEditor } from "../workspaces/units/UnitDirectoryEditor";
 import "../platform/components/workspace.css";
 import "../workspaces/provider/shell.css";
@@ -62,7 +63,7 @@ function OfficePage() {
   const submit = (path: string, body: object, done: () => void) => {
     void action.run(() => requestJSON<{ status: "pending" | "approved" }>("", endpoint + path, {
       method: "POST", credentials: "same-origin", body
-    }), () => { done(); return office.reconcile(); }, result => result.status === "pending" ? "Appointment requested. Awaiting operator approval." : "Admin Team access approved.", () => office.retry());
+    }), () => { done(); return office.reconcile(); }, result => result.status === "pending" ? "Appointment requested. Awaiting review." : "Admin Team access approved.", () => office.retry());
   };
 
   if (selected && new URLSearchParams(window.location.search).get("payments") === "1") return <ProviderPaymentsPage key={selected.id} zonity={selected.id} contextID={new URLSearchParams(window.location.search).get("context_id") || undefined} canManage={selected.role === "admin"} />;
@@ -99,10 +100,10 @@ function OfficePage() {
           <button className="button button--primary" disabled={action.working}>{role === "admin" ? "Request Admin appointment" : "Add to team"}</button>
         </form>}
       </section>}
-      {selected?.role === "admin" && <UnitDirectoryEditor key={selected.id} zonity={selected.id} audience="office" />}
+      {selected?.role === "admin" && <><ApprovalWorkflowPanel key={`approvals-${selected.id}`} zonity={selected.id} parent /><UnitDirectoryEditor key={selected.id} zonity={selected.id} audience="office" /></>}
       {!!data.requests?.length && <section className="workspace-resource">
         <h2>Admin appointment status</h2>
-        {data.requests.map(request => <p key={request.id}>{request.zonity_name ?? [...assigned, ...eligible].find(zone => zone.id === request.zonity_id)?.name ?? "Zonity"} · {request.status === "pending" ? "Awaiting operator approval" : request.status}</p>)}
+        {data.requests.map(request => <p key={request.id}>{request.zonity_name ?? [...assigned, ...eligible].find(zone => zone.id === request.zonity_id)?.name ?? "Zonity"} · {request.status === "pending" ? "Awaiting review" : request.status}</p>)}
         <button className="button button--secondary" onClick={() => void office.retry()} disabled={office.refreshing}>Refresh status</button>
       </section>}
       {eligible.length > 0 && <form className="workspace-form workspace-resource" onSubmit={event => {

@@ -3,6 +3,8 @@ import { createCookieSession } from "../platform/api/cookieSession";
 import type { components } from "../openapi-types";
 
 export type MembershipType = components["schemas"]["ZonityMembershipType"];
+export type UnitAssociationSelection = components["schemas"]["ZonityUnitAssociationSelection"];
+export type ApprovalWorkflow = components["schemas"]["ZonityApprovalWorkflow"];
 
 export interface ApplicationSessionStatus {
   authenticated: boolean;
@@ -156,11 +158,15 @@ export const applicationAuth = {
     const next = result?.next_offset;
     return { zones: normalizeNearbyZones(result?.zones), ...(next != null && Number.isInteger(next) && next > offset ? { next_offset: next } : {}) };
   },
-  join(zoneID: string, latitude: number, longitude: number, membershipType: MembershipType): Promise<{ zone_id: string; status: string; approval_mode: string; membership_type?: MembershipType }> {
-    return request<{ zone_id: string; status: string; approval_mode: string; membership_type?: MembershipType }>("/api/app/v1/onboarding/join", "Could not submit the join request.", {
+  units(zoneID: string, latitude: number, longitude: number, q: string, offset: number, signal?: AbortSignal): Promise<components["schemas"]["MemberUnitDirectory"]> {
+    const query = new URLSearchParams({ zonity_id: zoneID, latitude: String(latitude), longitude: String(longitude), q, offset: String(offset), limit: "50" });
+    return request<components["schemas"]["MemberUnitDirectory"]>(`/api/app/v1/onboarding/units?${query}`, "Could not load Zonity Units.", { signal });
+  },
+  join(zoneID: string, latitude: number, longitude: number, membershipType: MembershipType, association?: UnitAssociationSelection): Promise<{ zone_id: string; status: string; approval_mode: string; membership_type?: MembershipType; workflows?: ApprovalWorkflow[] }> {
+    return request<{ zone_id: string; status: string; approval_mode: string; membership_type?: MembershipType; workflows?: ApprovalWorkflow[] }>("/api/app/v1/onboarding/join", "Could not submit the join request.", {
       method: "POST",
       headers: { Origin: window.location.origin },
-      body: JSON.stringify({ zone_id: zoneID, latitude, longitude, membership_type: membershipType })
+      body: JSON.stringify({ zone_id: zoneID, latitude, longitude, membership_type: membershipType, ...(association ? { association } : {}) })
     });
   },
   requestZone(name: string): Promise<{ name: string; status: string }> {

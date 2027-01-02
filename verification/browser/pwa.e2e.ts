@@ -261,6 +261,7 @@ for (const viewport of [{ width: 320, height: 800 }, wide]) {
     await expect(more).toHaveCount(0);
     await expect(dialog.getByRole("group", { name: "Nearby zonities" }).locator("strong")).toHaveText([locality, stale.name]);
     await dialog.getByRole("radio", { name: /East Courtyard/ }).check();
+    await expect(dialog.getByRole("button", { name: "Request access" })).toBeEnabled();
     await dialog.getByRole("button", { name: "Request access" }).press("Enter");
     await expect(dialog.getByRole("status").filter({ hasText: "You are already a member of East Courtyard." })).toBeAttached();
     await expect(dialog.getByText("Already a member", { exact: true })).toHaveCount(2);

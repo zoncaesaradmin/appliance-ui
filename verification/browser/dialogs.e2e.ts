@@ -265,11 +265,6 @@ for (const viewport of [{ width: 320, height: 720 }, { width: 1440, height: 900 
     ] } }));
     await page.route("**/api/app/v1/onboarding/units?*", route => {
       expect(new URL(route.request().url()).searchParams.get("zonity_id")).toBe("greenwood");
-      if (route.request().method() === "PUT") {
-        expect(route.request().postDataJSON()).toEqual({ unit_id: unit.id });
-        selected = unit;
-        return route.fulfill({ json: selected });
-      }
       if (route.request().method() === "POST") {
         expect(route.request().postDataJSON()).toEqual({prefix:"SB",suffix:"002"});
         return route.fulfill({json:{reported:true}});
@@ -281,6 +276,14 @@ for (const viewport of [{ width: 320, height: 720 }, { width: 1440, height: 900 
       return route.fulfill({ json: { units: [unit, { id: "other-001", name: "Maple-001", prefix:"Maple" }], prefixes:["SB","Maple"],suffix_format:"numeric",total:2,selected } });
     });
 
+    await page.route("**/api/app/v1/onboarding/workflows?*", route => {
+      if (route.request().method() === "POST") {
+        expect(route.request().postDataJSON()).toMatchObject({ association: { unit_id: unit.id, relationship: "occupant", request_unit_admin: false } });
+        selected = unit;
+        return route.fulfill({ json: { workflows: [{ id: "choice", kind: "unit-membership", scope: "unit", target_id: "member", unit_id: unit.id, status: "approved", activation: "effective", version: 3, review_required: false }] } });
+      }
+      return route.fulfill({ json: {workflows:[]} });
+    });
     await page.goto("/app/memberships");
     const opener = page.getByRole("button", { name: `Your unit in ${locality}`, exact: true });
     await opener.press("Enter");

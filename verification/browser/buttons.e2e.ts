@@ -293,3 +293,38 @@ test("operator sign-in uses workspace controls and appliance sign-in keeps conso
   await expect(guest).toHaveCSS("min-height", "52px");
   await expect(guest).toHaveCSS("box-shadow", /rgba\(18, 51, 91, 0.2\)/);
 });
+
+for (const viewport of [narrow, desktop]) {
+  test(`Zonity Unit onboarding selects the relationship and Admin requests at ${viewport.width}px`, async ({ page, context, arrange }) => {
+    await arrange();
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 12.97, longitude: 77.59 });
+    await page.setViewportSize(viewport);
+    await page.route("**/api/app/v1/onboarding/nearby", route => route.fulfill({ json: {
+      zones: [{ id: "joinable-unit-zone", name: "Test Zonity", latitude: 12.97, longitude: 77.59, distance_km: 0 }]
+    } }));
+    const units = [{ id: "first", name: "145-001" }, { id: "second", name: "145-002", has_owner: true, has_admin: true }];
+    await page.route("**/api/app/v1/onboarding/units?*", route => {
+      const q = new URL(route.request().url()).searchParams.get("q") ?? "";
+      const results = units.filter(unit => unit.name.includes(q));
+      return route.fulfill({ json: { units: results, total: results.length, has_zonity_admin: true } });
+    });
+    let submission: Record<string, unknown> | undefined;
+    await page.route("**/api/app/v1/onboarding/join", route => {
+      submission = route.request().postDataJSON();
+      return route.fulfill({ json: { zone_id: "joinable-unit-zone", zone_type: "residential", membership_type: "resident", status: "pending", approval_mode: "admin_review", distance_km: 0 } });
+    });
+    await page.goto("/app/discover");
+    await page.getByRole("radio", { name: /Test Zonity/ }).check();
+    await page.getByRole("textbox", { name: "Search Zonity Units" }).fill("145-002");
+    await page.getByRole("combobox", { name: "Zonity Unit", exact: true }).selectOption("second");
+    await page.getByRole("combobox", { name: "Relationship", exact: true }).selectOption("occupying_owner");
+    await page.getByRole("checkbox", { name: "Request Zonity Admin access" }).check();
+    await page.getByRole("checkbox", { name: "Request Unit Admin access" }).check();
+    await expect(page.getByText("The existing Unit Admin Team reviews requests.")).toBeVisible();
+    await noOverflow(page);
+    await capture(page, `zonity-unit-onboarding-${viewport.width}`);
+    await page.getByRole("button", { name: "Request access" }).click();
+    await expect.poll(() => submission).toMatchObject({ zone_id: "joinable-unit-zone", membership_type: "resident", association: { unit_id: "second", relationship: "occupying_owner", request_zone_admin: true, request_unit_admin: true } });
+  });
+}

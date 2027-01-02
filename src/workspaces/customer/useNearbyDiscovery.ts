@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapLocation } from "../../components/LocationMap";
-import { ApplicationAuthError, applicationAuth, presentedAuthError, requiresSignIn, type ActiveMembership, type MembershipType, type NearbyZone } from "../../lib/applicationAuth";
+import { ApplicationAuthError, applicationAuth, presentedAuthError, requiresSignIn, type ActiveMembership, type MembershipType, type NearbyZone, type UnitAssociationSelection, type ApprovalWorkflow } from "../../lib/applicationAuth";
 import { readCurrentLocation } from "../../lib/currentLocation";
 import { navigate } from "../../lib/navigate";
 import { useResourceClient } from "../../platform/ResourceBoundary";
@@ -12,6 +12,7 @@ export type ZonityJoinResult = {
   name: string;
   status: "approved" | "pending" | "rejected";
   membershipType?: MembershipType;
+  workflows?: ApprovalWorkflow[];
 };
 type Source = "current" | "pinned";
 type Status = "idle" | "locating" | "loading" | "ready" | "joined";
@@ -53,6 +54,13 @@ export function useNearbyDiscovery(options: {
   const selected = memberZoneIDs.has(selectedZoneID) ? "" : selectedZoneID;
   const hasJoinableZone = zones.some(zone => !memberZoneIDs.has(zone.id));
   const [membershipType, setMembershipType] = useState<MembershipType>(defaultMembershipType);
+  const [unitChoice, setUnitChoice] = useState<{ zoneID: string; ready: boolean; selection?: UnitAssociationSelection }>({ zoneID: "", ready: false });
+  const unitReady = unitChoice.zoneID === selected && unitChoice.ready;
+  const association = unitReady ? unitChoice.selection : undefined;
+  const selectAssociation = useCallback((selection: UnitAssociationSelection | undefined, ready: boolean) => {
+    setUnitChoice({ zoneID: selected, ready, selection });
+    if (selection) setMembershipType(selection.relationship === "non_occupying_owner" ? "non_resident" : "resident");
+  }, [selected]);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
   const [location, setLocation] = useState<GeoLocation | null>(() => cachedLocation(locationStorageKey));
@@ -139,6 +147,7 @@ export function useNearbyDiscovery(options: {
     if (memberZoneIDs.has(zoneID)) return;
     setDuplicateZoneID("");
     setSelected(zoneID);
+    setUnitChoice({ zoneID, ready: false });
     setMembershipType(defaultMembershipType);
     setError("");
   }
@@ -148,20 +157,20 @@ export function useNearbyDiscovery(options: {
   }
   async function join() {
     const zone = zones.find((candidate) => candidate.id === selected);
-    if (!zone || !location || joinBusy.current !== null || status !== "ready" || choosingAnother) return;
+    if (!zone || !location || !unitReady || joinBusy.current !== null || status !== "ready" || choosingAnother) return;
     const current = revision.current;
     joinBusy.current = current; setJoining(true); setError("");
     try {
       if (verifySession) await applicationAuth.session();
       if (!active.current || current !== revision.current) return;
-      const result = await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType);
+      const result = association ? await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType, association) : await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType);
       if (result.zone_id !== zone.id || (result.status !== "approved" && result.status !== "pending" && result.status !== "rejected")) {
         if (active.current && current === revision.current) setError("Could not confirm the status of your join request.");
         return;
       }
       if (active.current && current === revision.current) {
         setStatus("joined");
-        onJoined.current({ zoneID: zone.id, name: zone.name, status: result.status, membershipType: result.membership_type });
+        onJoined.current({ zoneID: zone.id, name: zone.name, status: result.status, membershipType: result.membership_type, ...(result.workflows ? { workflows: result.workflows } : {}) });
       }
       if (result.status === "approved" && cache?.current()) void cache.invalidate([customerResources.memberships]);
     } catch (reason) {
@@ -180,5 +189,5 @@ export function useNearbyDiscovery(options: {
   }
   const mapInteractive = Boolean(location) && !joining && !["joined", "locating", "loading"].includes(status);
   const showLocationActions = !joining && !["joined", "locating", "loading"].includes(status);
-  return { zones, hasMore: nextOffset !== undefined, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, hasJoinableZone, status, selected, selectZone, membershipType, selectMembershipType, error, location, locationSource, choosingAnother, locationNeedsSearch, joining, findNearby, locate, join, startMapPick, selectAnother, mapInteractive, showLocationActions };
+  return { zones, hasMore: nextOffset !== undefined, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, hasJoinableZone, status, selected, selectZone, membershipType, selectMembershipType, association, selectAssociation, unitReady, error, location, locationSource, choosingAnother, locationNeedsSearch, joining, findNearby, locate, join, startMapPick, selectAnother, mapInteractive, showLocationActions };
 }

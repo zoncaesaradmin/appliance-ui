@@ -134,6 +134,11 @@ export const test = base.extend<{ arrange: (scenario?: Scenario) => Promise<void
             case "/health/ready": return reply({ status: "ok" });
             case "/api/app/v1/auth/session":
             case "/api/provider/v1/auth/session": return reply({ authenticated: true });
+            case "/api/app/v1/onboarding/units":
+              return route.fulfill({ json: { units: [], total: 0 } });
+            case "/api/app/v1/onboarding/workflows":
+            case "/api/provider/v1/office/workflows":
+              return route.fulfill({ json: { workflows: [] } });
             case "/api/app/v1/onboarding/memberships":
               return reply({ memberships: [
                 { zone_id: "greenwood", operator_account_id: "test-operator", membership_type: "resident", name: scenario.longName ? longLocality : locality },

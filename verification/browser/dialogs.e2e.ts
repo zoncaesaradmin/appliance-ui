@@ -332,12 +332,13 @@ test("unit move preserves the current unit while review is pending and permits w
       move = {...base,id:"move-request",unit_id:destination.id,unit_name:destination.name,kind:cmd.kind,status:"pending",activation:"waiting",version:1,can_cancel:true,pending_reason:"Awaiting authorized Admin review"};
       return route.fulfill({json:{workflows:[move]}});
     }
-    return route.fulfill({json:{workflows:[{...base,id:"current-occupancy",unit_id:source.id,unit_name:source.name,kind:"unit-membership"},{...base,id:"current-owner",unit_id:source.id,unit_name:source.name,kind:"unit-ownership-claim"},...(move?[move]:[])]}});
+    return route.fulfill({json:{workflows:[{...base,id:"current-occupancy",unit_id:source.id,unit_name:source.name,kind:"unit-membership"},{...base,id:"current-owner",unit_id:source.id,unit_name:source.name,kind:"unit-ownership-claim"},{...base,id:"another-occupancy",unit_id:"unit-c",unit_name:"SB-003",kind:"unit-membership"},...(move?[move]:[])]}});
   });
   await page.goto("/app/memberships");
   await page.getByRole("button",{name:`SB-001, your unit in ${locality}`}).click();
   const dialog=page.getByRole("dialog",{name:"Your unit"});
   await dialog.getByRole("button",{name:"SB-002",exact:true}).click();
+  await expect(dialog.getByLabel("Current unit association").locator('option[value="unit-c"]')).toHaveText("Move occupancy from SB-003");
   await dialog.getByLabel("Current unit association").selectOption(source.id);
   await expect(dialog.getByText(/Current occupancy stays active until the move is approved/)).toBeVisible();
   await dialog.getByRole("button",{name:"Confirm SB-002"}).click();
@@ -376,3 +377,36 @@ test("invitation acceptance and ownership evidence use the exact request version
   await dialog.getByRole("button",{name:"Confirm endorse ownership claim",exact:true}).click();
   await expect(dialog.getByText("Awaiting review",{exact:true})).toBeVisible();
 });
+
+for (const width of [320,1440]) {
+  test(`Zonity Admin reviews the current ownership decision on ${width}px`,async ({page,arrange})=>{
+    await arrange();
+    await page.setViewportSize({width,height:900});
+    const zone={id:"53efcd7e-c95b-4c5a-a94b-6f7df0b937ae",name:"Approval fixture",role:"admin"};
+    await page.route("**/api/provider/v1/auth/session",r=>r.fulfill({json:{authenticated:true,work_type:"office"}}));
+    await page.route("**/api/provider/v1/provider/me",r=>r.fulfill({json:{user_id:"admin",providers:[]}}));
+    await page.route("**/api/provider/v1/office",r=>r.fulfill({json:{work_type:"office",eligible_zonities:[],has_active_membership:true,zonities:[zone],apps:[],requests:[]}}));
+    await page.route("**/api/provider/v1/office/unit-directory?*",r=>r.fulfill({json:{revision:1,layout:"apartment",premises:[]}}));
+    let claim={id:"owner-request",kind:"unit-ownership-claim",scope:"unit",target_id:"candidate-01",unit_id:"unit",unit_name:"A-001",status:"pending",activation:"waiting",version:2,review_required:true,can_review:true,pending_reason:"Awaiting authorized Zonity Admin ownership review"};
+    let attempts=0;
+    await page.route("**/api/provider/v1/office/workflows?*",r=>{
+      expect(new URL(r.request().url()).searchParams.get("zonity_id")).toBe(zone.id);
+      if(r.request().method()==="PATCH"){
+        const input=r.request().postDataJSON();expect(input).toEqual({request_id:claim.id,scope:"unit",decision:{status:"approved",version:claim.version}});
+        if(++attempts===1){claim={...claim,version:3};return r.fulfill({status:409,json:{detail:"The request changed. Reload and review the current state."}});}
+        claim={...claim,version:5,status:"approved",activation:"effective",can_review:false,pending_reason:""};return r.fulfill({json:claim});
+      }
+      return r.fulfill({json:{workflows:[claim]}});
+    });
+    await page.goto(`/provider/office?zonity_id=${zone.id}`);
+    await expect(page.getByText("Unit ownership · A-001",{exact:true})).toBeVisible();
+    await expect(page.getByText("Awaiting authorized Zonity Admin ownership review",{exact:false})).toBeVisible();
+    await page.getByRole("button",{name:"Approve",exact:true}).click();
+    await expect(page.getByRole("alert")).toContainText("The request changed");
+    await page.getByRole("button",{name:"Approve",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Approve",exact:true})).toHaveCount(0);
+    await expect(page.getByText("Request approved.",{exact:true})).toBeVisible();
+    expect(attempts).toBe(2);
+    await noOverflow(page);
+  });
+}

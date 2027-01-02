@@ -120,9 +120,19 @@ function MemberUnitPicker({
   const [relationship, setRelationship] = useState<components["schemas"]["ZonityUnitAssociationSelection"]["relationship"]>("occupant");
   const [requestAdmin, setRequestAdmin] = useState(false);
   const [moveSource, setMoveSource] = useState("");
-  const moving = !!(moveSource && saved?.id === moveSource && selected?.id !== moveSource && relationship === "occupant");
-  const requestID = useMemo(() => crypto.randomUUID(), [selected?.id, relationship, requestAdmin, moveSource]);
   const workflowPath = `/api/app/v1/onboarding/workflows?${new URLSearchParams({ zonity_id: membership.zone_id })}`;
+  const workflows = useResource(signal => requestJSON<components["schemas"]["ZonityApprovalWorkflowList"]>("", workflowPath, { credentials: "same-origin", signal }),
+    { key: ["customer", "approval-workflows", membership.zone_id] });
+  const sourceUnits = new Map<string, string>();
+  if (saved && !saved.retired) sourceUnits.set(saved.id, saved.name);
+  for (const workflow of workflows.data?.workflows ?? []) {
+    if (workflow.personal && workflow.activation === "effective" && workflow.unit_id && workflow.unit_name && ["unit-membership", "unit-membership-amendment"].includes(workflow.kind)) {
+      sourceUnits.set(workflow.unit_id, workflow.unit_name);
+    }
+  }
+  const availableSources = [...sourceUnits].filter(([id]) => id !== selected?.id);
+  const moving = !!(moveSource && sourceUnits.has(moveSource) && selected?.id !== moveSource && relationship === "occupant");
+  const requestID = useMemo(() => crypto.randomUUID(), [selected?.id, relationship, requestAdmin, moveSource]);
   const prefixes = directory.data?.prefixes ?? [];
   const canonicalSuffix =
     directory.data?.suffix_format === "numeric" && /^\d+$/.test(suffix.trim())
@@ -255,8 +265,8 @@ function MemberUnitPicker({
             <option value="non_occupying_owner">I own this unit and do not occupy it</option>
           </select>
         </label>
-        {saved && !saved.retired && saved.id !== selected.id && relationship === "occupant" && <label className="workspace-field">Current unit association<select className="workspace-input" value={moveSource} onChange={event => { setMoveSource(event.target.value); setRequestAdmin(false); }}><option value="">Keep {saved.name} and add this unit</option><option value={saved.id}>Move occupancy from {saved.name}</option></select></label>}
-        {moving && <p>Current occupancy stays active until the move is approved. Ownership of {saved?.name} remains associated with you.</p>}
+        {availableSources.length > 0 && relationship === "occupant" && <label className="workspace-field">Current unit association<select className="workspace-input" value={moveSource} onChange={event => { setMoveSource(event.target.value); setRequestAdmin(false); }}><option value="">Keep existing units and add this unit</option>{availableSources.map(([id,name]) => <option key={id} value={id}>Move occupancy from {name}</option>)}</select></label>}
+        {moving && <p>Current occupancy stays active until the move is approved. Ownership of {sourceUnits.get(moveSource)} remains associated with you.</p>}
         {!moving && relationship !== "non_occupying_owner" && <label className="workspace-choice"><input className="workspace-choice__input" type="checkbox" checked={requestAdmin} disabled={action.working} onChange={event => setRequestAdmin(event.target.checked)} /> Request Unit Admin access</label>}
       </div>}
       {!!units.length && (

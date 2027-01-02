@@ -186,7 +186,7 @@ function ApplicationJoinResult({ result }: { result: ZonityJoinResult }) {
     <FeedbackMessage ref={announcement} tone={status === "rejected" ? "error" : status === "approved" ? "success" : "pending"}
       tabIndex={-1}>{messages[status]}</FeedbackMessage>
     {!!result.workflows?.length && <ul className="workspace-list">{result.workflows.map(workflow => <li key={workflow.id}>{workflowTitle(workflow)} · {workflowStatus(workflow)}</li>)}</ul>}
-    {status === "pending" && <ResourceLink className="button button--secondary" href={customerMembershipStatusPath}>Manage pending requests</ResourceLink>}
+    {status !== "approved" && <ResourceLink className="button button--secondary" href={customerMembershipStatusPath}>View your requests</ResourceLink>}
     {status === "approved" && joined && <div className="workspace-actions"><MemberUnitControl membership={joined} /></div>}
     {result.status === "approved" && !joined && <>
       <ResourceState {...membership} label="zonity memberships" quiet />

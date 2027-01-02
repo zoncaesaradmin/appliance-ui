@@ -3567,7 +3567,7 @@ export interface paths {
         };
         /**
          * List customer and scoped Unit Admin approval requests
-         * @description With a Zonity, return authorized personal and Unit Admin requests. Without a Zonity, return only the signed-in customer's own unresolved workflows across Zonities.
+         * @description With a Zonity, return authorized personal and Unit Admin requests. Without a Zonity, return only the signed-in customer's own unresolved workflows across Zonities and recent terminal admission and related association decisions for Zonities where that customer has no active membership.
          */
         get: operations["listCustomerApprovalWorkflows"];
         put?: never;

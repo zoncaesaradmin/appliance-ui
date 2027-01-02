@@ -49,7 +49,8 @@ export function workflowTitle(workflow: ApprovalWorkflow): string {
 export function workflowStatus(workflow: ApprovalWorkflow): string {
   if (workflow.activation === "effective") return "Approved";
   if (workflow.status === "approved" && workflow.activation === "waiting" && workflow.acceptance_required && !workflow.accepted) return "Awaiting invitation acceptance";
-  if (workflow.status === "approved") return workflow.activation === "closed" ? "Activation closed" : "Approved, awaiting prerequisites";
+  if (workflow.status === "approved") return workflow.activation === "closed" ? "No longer active" : "Approved, awaiting prerequisites";
+  if (workflow.activation === "closed" && workflow.status === "pending") return "Closed";
   if (workflow.status === "pending") return workflow.review_required ? "Awaiting review" : "Pending";
   return workflow.status[0].toUpperCase() + workflow.status.slice(1);
 }
@@ -122,7 +123,7 @@ export function ApprovalWorkflowPanel({ zonity, parent = false, resident = false
   };
 
   return <section className="workspace-resource">
-    <h2>{parent ? "Zonity approval requests" : zonity ? "Your associations and requests" : "Pending requests"}</h2>
+    <h2>{parent ? "Zonity approval requests" : zonity ? "Your associations and requests" : "Your requests"}</h2>
     <ResourceState {...requests} label="approval requests" empty={requests.data && !workflows.length ? "No requests yet." : undefined} />
     {!!active.size && <div className="workspace-section">
       {Array.from(active.values()).filter(w => removal[w.kind]).map(w =>
@@ -154,14 +155,15 @@ export function ApprovalWorkflowPanel({ zonity, parent = false, resident = false
       const canReview = zonity && w.can_review;
       const other = !!zonity && !!w.target_id && !w.personal;
       const activeFact = w.activation === "effective";
+      const actionable = !!zonity || (w.personal && w.activation === "waiting");
       return <li key={w.id} className="workspace-section">
-        <strong>{!zonity && `${w.zonity_name ?? "Zonity"} · `}{workflowTitle(w)}{w.unit_name ? ` · ${w.unit_name}` : ""}</strong>
-        <span>{w.pending_reason || workflowStatus(w)}{other ? ` · User ${w.target_id.slice(-8)}` : ""}</span>
+        <strong>{!zonity && `${w.zonity_name ?? "Unavailable Zonity"} · `}{workflowTitle(w)}{w.unit_name ? ` · ${w.unit_name}` : ""}</strong>
+        <span>{(w.activation === "waiting" && w.pending_reason) || workflowStatus(w)}{other ? ` · User ${w.target_id.slice(-8)}` : ""}</span>
         {canReview && <div className="workspace-actions">
           <button type="button" className="button button--primary" disabled={busy} onClick={() => decide(w, "approved")}>Approve</button>
           <button type="button" className="button button--secondary" disabled={busy} onClick={() => decide(w, "rejected")}>Reject</button>
         </div>}
-        <div className="workspace-actions">
+        {actionable && <div className="workspace-actions">
           {w.can_accept && <button type="button" className="button button--primary" disabled={busy} onClick={() => transition(w, "accept-invitation")}>Accept invitation</button>}
           {w.can_cancel && <button type="button" className="button button--secondary" disabled={busy} onClick={() => transition(w, "withdraw-request")}>Withdraw request</button>}
           {w.can_submit_evidence && <>{!parent && <button type="button" className="button button--secondary" disabled={busy} onClick={() => transition(w, "endorse-ownership")}>Endorse ownership claim</button>}<button type="button" className="button button--secondary" disabled={busy} onClick={() => transition(w, "contest-ownership")}>Contest ownership claim</button></>}
@@ -174,7 +176,7 @@ export function ApprovalWorkflowPanel({ zonity, parent = false, resident = false
           {other && w.can_manage && activeFact && ["unit-membership", "unit-membership-amendment"].includes(w.kind) && <button type="button" className="button button--secondary" disabled={busy} onClick={() => correct(w, "unit-membership-correction")}>Correct unit association</button>}
           {other && w.can_manage && activeFact && ["unit-admin-appointment", "unit-admin-recovery"].includes(w.kind) && <button type="button" className="button button--secondary" disabled={busy} onClick={() => correct(w, "unit-admin-revocation")}>Revoke Unit Admin access</button>}
           {other && parent && w.activation === "closed" && w.kind === "unit-admin-appointment" && w.can_manage && <button type="button" className="button button--secondary" disabled={busy} onClick={() => correct(w, "unit-admin-recovery")}>Restore Unit Admin access</button>}
-        </div>
+        </div>}
       </li>;
     })}</ul>}
     {!!requests.data?.notifications?.length && <details className="workspace-section"><summary>Approval notifications ({requests.data.notifications.length})</summary>

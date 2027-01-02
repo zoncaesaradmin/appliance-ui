@@ -872,3 +872,19 @@ it("recovers personal pending requests without active membership and accepts an 
   expect(element.textContent).toContain("No requests yet.");
   expect(element.textContent).not.toContain("Inviting court");
 });
+
+it("keeps terminal admission decisions visible without permitting further actions on closed records", async () => {
+  const historical = { kind: "zone-membership", scope: "zonity", personal: true, target_id: "member", version: 3,
+    activation: "closed", review_required: true, pending_reason: "Awaiting authorized Zonity Admin review", can_cancel: true };
+  workflowFetch.mockResolvedValue(Response.json({ workflows: [
+    { ...historical, id: "declined", status: "rejected", zonity_id: "declined-zone", zonity_name: "Declined court" },
+    { ...historical, id: "former", status: "approved", zonity_id: "former-zone", zonity_name: "Former court" }
+  ] }));
+  await open("/app/memberships");
+  expect(element.textContent).toContain("Your requests");
+  expect(element.textContent).toContain("Declined court · Zonity membershipRejected");
+  expect(element.textContent).toContain("Former court · Zonity membershipNo longer active");
+  expect(element.textContent).not.toContain("Awaiting authorized Zonity Admin review");
+  expect(element.textContent).not.toContain("Withdraw request");
+  expect(element.textContent).toContain("Join a Zonity");
+});

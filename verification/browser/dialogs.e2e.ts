@@ -357,8 +357,10 @@ test("unit move preserves the current unit while review is pending and permits w
   await expect(page.getByRole("button",{name:`SB-001, your unit in ${locality}`})).toBeVisible();
 });
 
-test("pending admission survives reload and retries withdrawal with one request identity on private HTTP", async ({ page, arrange }) => {
+test("admission and its withdrawal survive reload, with idempotent retry and reapplication on private HTTP", async ({ page, context, arrange }) => {
   await arrange();
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 12.97, longitude: 77.59 });
   await page.addInitScript(() => Object.defineProperty(crypto, "randomUUID", { configurable: true, value: undefined }));
   await page.route("**/api/app/v1/onboarding/memberships", route => route.fulfill({ json: { memberships: [] } }));
   const pending = {
@@ -367,13 +369,23 @@ test("pending admission survives reload and retries withdrawal with one request 
     version: 2, status: "pending", activation: "waiting", review_required: true,
     pending_reason: "Awaiting authorized Zonity Admin review", can_cancel: true,
   };
+  const terminal = { ...pending, status: "withdrawn", activation: "closed", can_cancel: false, version: 3, pending_reason: undefined };
   let withdrawn = false;
+  let reapplied = false;
   const requestIDs: string[] = [];
+  await page.route("**/api/app/v1/onboarding/nearby", route => route.fulfill({ json: { zones: [
+    { id: pending.zonity_id, name: locality, latitude: 12.97, longitude: 77.59, distance_km: 0 }
+  ] } }));
+  await page.route("**/api/app/v1/onboarding/join", route => {
+    expect(route.request().postDataJSON()).toMatchObject({ zone_id: pending.zonity_id, membership_type: "resident" });
+    reapplied = true;
+    return route.fulfill({ json: { zone_id: pending.zonity_id, membership_type: "resident", status: "pending", approval_mode: "admin_review" } });
+  });
   await page.route(url => url.pathname === "/api/app/v1/onboarding/workflows", route => {
     const query = new URL(route.request().url()).searchParams;
     if (route.request().method() === "GET") {
       expect(query.has("zonity_id")).toBe(false);
-      return route.fulfill({ json: { workflows: withdrawn ? [] : [pending] } });
+      return route.fulfill({ json: { workflows: reapplied ? [{ ...pending, id: "new-admission" }, terminal] : withdrawn ? [terminal] : [pending] } });
     }
     expect(route.request().method()).toBe("POST");
     expect(query.get("zonity_id")).toBe(pending.zonity_id);
@@ -383,7 +395,7 @@ test("pending admission survives reload and retries withdrawal with one request 
     requestIDs.push(command.request_id);
     if (requestIDs.length === 1) return route.fulfill({ status: 503, json: { detail: "Request unavailable" } });
     withdrawn = true;
-    return route.fulfill({ json: { workflows: [{ ...pending, status: "withdrawn", activation: "closed", can_cancel: false }] } });
+    return route.fulfill({ json: { workflows: [terminal] } });
   });
   await page.goto("/app/memberships");
   await expect(page.getByText(`${locality} · Zonity membership`, { exact: true })).toBeVisible();
@@ -395,11 +407,20 @@ test("pending admission survives reload and retries withdrawal with one request 
   await confirm.click();
   await expect(page.getByRole("alert")).toContainText("Request unavailable");
   await confirm.click();
-  await expect(page.getByText("No requests yet.")).toBeVisible();
+  await expect(page.getByText("Withdrawn", { exact: true })).toBeVisible();
   expect(requestIDs).toHaveLength(2);
   expect(requestIDs[1]).toBe(requestIDs[0]);
   await page.reload();
+  await expect(page.getByText("Withdrawn", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Withdraw request" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Join a Zonity" }).click();
+  const dialog = page.getByRole("dialog", { name: "Choose a zonity" });
+  await dialog.getByRole("radio", { name: new RegExp(locality) }).check();
+  await dialog.getByRole("button", { name: "Request access" }).click();
+  await expect(page.getByText(/is awaiting approval/)).toBeVisible();
+  await page.getByRole("link", { name: "View your requests" }).click();
+  await expect(page.getByText("Awaiting authorized Zonity Admin review", { exact: true })).toBeVisible();
+  await expect(page.getByText("Withdrawn", { exact: true })).toBeVisible();
 });
 
 test("resubmitting an older effective unit retains the service's current unit after reconciliation", async ({ page, arrange }) => {

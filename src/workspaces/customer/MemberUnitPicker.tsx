@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { randomUUID } from "../../lib/randomUUID";
+import { useRef, useState } from "react";
 import type { ActiveMembership } from "../../lib/applicationAuth";
 import type { components } from "../../openapi-types";
 import { requestJSON } from "../../platform/api/transport";
@@ -8,8 +9,7 @@ import {
 } from "../../platform/components/AsyncFeedback";
 import { WorkspaceDialog } from "../../platform/components/WorkspaceDialog";
 import { useAction, useResource } from "../../platform/useResource";
-import { useResourceClient } from "../../platform/ResourceBoundary";
-import { useCustomerMemberships, zonityKey } from "./OfferingContext";
+import { useCustomerMemberships } from "./OfferingContext";
 import { ApprovalWorkflowPanel } from "./ApprovalWorkflowPanel";
 import "./unit-directory.css";
 
@@ -50,17 +50,6 @@ export function MemberUnitControl({
           membership={membership}
           opener={opener}
           close={() => setOpener(undefined)}
-          onSaved={(unit) => {
-            memberships.update((current) => ({
-              ...current,
-              memberships: current.memberships.map((item) =>
-                zonityKey(item) === zonityKey(membership)
-                  ? { ...item, unit_name: unit.name }
-                  : item,
-              ),
-            }));
-            setOpener(undefined);
-          }}
         />
       )}
     </>
@@ -71,12 +60,10 @@ function MemberUnitPicker({
   membership,
   opener,
   close,
-  onSaved,
 }: {
   membership: ActiveMembership;
   opener: HTMLButtonElement;
   close: () => void;
-  onSaved: (unit: Unit) => void;
 }) {
   const path = `/api/app/v1/onboarding/units?${new URLSearchParams({ zonity_id: membership.zone_id })}`;
   const [search, setSearch] = useState("");
@@ -94,7 +81,6 @@ function MemberUnitPicker({
     limit: String(tilesPerPage),
   });
   const membershipState = useCustomerMemberships();
-  const resources = useResourceClient();
   const directory = useResource(
     (signal) =>
       requestJSON<Directory>("", `${path}&${params}`, {
@@ -117,12 +103,15 @@ function MemberUnitPicker({
   const units = directory.data?.units ?? [];
   const saved = directory.data?.selected;
   const selected = picked ?? (saved?.retired ? undefined : saved);
-  const [relationship, setRelationship] = useState<components["schemas"]["ZonityUnitAssociationSelection"]["relationship"]>("occupant");
+  const nonResident = membership.membership_type === "non_resident";
+  const [chosenRelationship, setRelationship] = useState<components["schemas"]["ZonityUnitAssociationSelection"]["relationship"]>("occupant");
+  const relationship = nonResident ? "non_occupying_owner" : chosenRelationship;
   const [requestAdmin, setRequestAdmin] = useState(false);
   const [moveSource, setMoveSource] = useState("");
   const workflowPath = `/api/app/v1/onboarding/workflows?${new URLSearchParams({ zonity_id: membership.zone_id })}`;
   const workflows = useResource(signal => requestJSON<components["schemas"]["ZonityApprovalWorkflowList"]>("", workflowPath, { credentials: "same-origin", signal }),
     { key: ["customer", "approval-workflows", membership.zone_id] });
+  const refreshAssociation = () => Promise.all([directory.reconcile(), membershipState.reconcile(), workflows.invalidate([["customer", "approval-workflows"]])]);
   const sourceUnits = new Map<string, string>();
   if (saved && !saved.retired) sourceUnits.set(saved.id, saved.name);
   for (const workflow of workflows.data?.workflows ?? []) {
@@ -132,7 +121,7 @@ function MemberUnitPicker({
   }
   const availableSources = [...sourceUnits].filter(([id]) => id !== selected?.id);
   const moving = !!(moveSource && sourceUnits.has(moveSource) && selected?.id !== moveSource && relationship === "occupant");
-  const requestID = useMemo(() => crypto.randomUUID(), [selected?.id, relationship, requestAdmin, moveSource]);
+  const associationAttempt = useRef<{ payload: string; requestID: string } | undefined>(undefined);
   const prefixes = directory.data?.prefixes ?? [];
   const canonicalSuffix =
     directory.data?.suffix_format === "numeric" && /^\d+$/.test(suffix.trim())
@@ -170,6 +159,26 @@ function MemberUnitPicker({
       directory.retry,
     );
   }
+  function submitAssociation() {
+    if (!selected) return;
+    const payload = JSON.stringify([selected.id, relationship, requestAdmin, moving ? moveSource : null]);
+    if (associationAttempt.current?.payload !== payload) associationAttempt.current = { payload, requestID: randomUUID() };
+    const requestID = associationAttempt.current.requestID;
+    const body = moving
+      ? { request_id: requestID, kind: "unit-membership-amendment", unit_id: selected.id, source_unit_id: moveSource }
+      : { association: { request_id: requestID, unit_id: selected.id, relationship, request_unit_admin: requestAdmin && relationship !== "non_occupying_owner" } };
+    void action.run(
+      () => requestJSON<components["schemas"]["ZonityApprovalWorkflowList"]>("", workflowPath, { method: "POST", credentials: "same-origin", body }),
+      async result => {
+        associationAttempt.current = undefined;
+        const snapshots = await refreshAssociation();
+        if (!snapshots.flat().some(snapshot => snapshot.error) && result.workflows.every(workflow => workflow.activation === "effective") && relationship !== "non_occupying_owner") close();
+        return snapshots;
+      },
+      result => result.workflows.every(workflow => workflow.activation === "effective") ? "Association approved." : "Request submitted. Review the request status.",
+      refreshAssociation,
+    );
+  }
   return (
     <WorkspaceDialog
       title="Your unit"
@@ -182,29 +191,8 @@ function MemberUnitPicker({
           <button
             type="button"
             className="button button--primary"
-            disabled={action.working || !!directory.error}
-            onClick={() =>
-              void action.run(
-                () =>
-                  requestJSON<components["schemas"]["ZonityApprovalWorkflowList"]>("", workflowPath, {
-                    method: "POST",
-                    credentials: "same-origin",
-                    body: moving ? { request_id: requestID, kind: "unit-membership-amendment", unit_id: selected.id, source_unit_id: moveSource } : { association: { request_id: requestID, unit_id: selected.id, relationship, request_unit_admin: requestAdmin && relationship !== "non_occupying_owner" } },
-                  }),
-                (result) => {
-                  if (result.workflows.every(workflow => workflow.activation === "effective") && relationship !== "non_occupying_owner") {
-                    directory.update((data) => ({ ...data, selected }));
-                    onSaved(selected);
-                  } else {
-                    void directory.reconcile();
-                    void membershipState.reconcile();
-                    void resources?.invalidate([["customer", "approval-workflows", membership.zone_id]]);
-                  }
-                },
-                result => result.workflows.every(workflow => workflow.activation === "effective") ? "Association approved." : "Request submitted. Review the request status.",
-                () => directory.retry(),
-              )
-            }
+          disabled={action.working || !!directory.error}
+            onClick={submitAssociation}
           >
             Confirm {selected.name}
           </button>
@@ -260,11 +248,12 @@ function MemberUnitPicker({
             setMoveSource("");
             if (value === "non_occupying_owner") setRequestAdmin(false);
           }}>
-            <option value="occupant">I occupy this unit</option>
-            <option value="occupying_owner">I own and occupy this unit</option>
+            {!nonResident && <option value="occupant">I occupy this unit</option>}
+            {!nonResident && <option value="occupying_owner">I own and occupy this unit</option>}
             <option value="non_occupying_owner">I own this unit and do not occupy it</option>
           </select>
         </label>
+        {nonResident && <p>Change your Zonity membership to resident before requesting occupancy or Unit Admin access.</p>}
         {availableSources.length > 0 && relationship === "occupant" && <label className="workspace-field">Current unit association<select className="workspace-input" value={moveSource} onChange={event => { setMoveSource(event.target.value); setRequestAdmin(false); }}><option value="">Keep existing units and add this unit</option>{availableSources.map(([id,name]) => <option key={id} value={id}>Move occupancy from {name}</option>)}</select></label>}
         {moving && <p>Current occupancy stays active until the move is approved. Ownership of {sourceUnits.get(moveSource)} remains associated with you.</p>}
         {!moving && relationship !== "non_occupying_owner" && <label className="workspace-choice"><input className="workspace-choice__input" type="checkbox" checked={requestAdmin} disabled={action.working} onChange={event => setRequestAdmin(event.target.checked)} /> Request Unit Admin access</label>}
@@ -372,7 +361,7 @@ function MemberUnitPicker({
       )}
       {reportMessage && <p role="status">{reportMessage}</p>}
       <ActionFeedback {...action} workingLabel="Updating your unit…" />
-    <ApprovalWorkflowPanel zonity={membership.zone_id} resident={membership.membership_type === "resident"} onChanged={() => membershipState.reconcile()} />
+    <ApprovalWorkflowPanel zonity={membership.zone_id} resident={membership.membership_type === "resident"} onChanged={() => Promise.all([directory.reconcile(), membershipState.reconcile()])} />
     </WorkspaceDialog>
   );
 }

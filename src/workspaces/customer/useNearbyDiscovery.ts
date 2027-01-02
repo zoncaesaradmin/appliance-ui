@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { MapLocation } from "../../components/LocationMap";
 import { ApplicationAuthError, applicationAuth, presentedAuthError, requiresSignIn, type ActiveMembership, type MembershipType, type NearbyZone, type UnitAssociationSelection, type ApprovalWorkflow } from "../../lib/applicationAuth";
 import { readCurrentLocation } from "../../lib/currentLocation";
+import { randomUUID } from "../../lib/randomUUID";
 import { navigate } from "../../lib/navigate";
 import { useResourceClient } from "../../platform/ResourceBoundary";
 import { customerResources } from "./resources";
@@ -41,6 +42,7 @@ export function useNearbyDiscovery(options: {
   const active = useRef(false);
   const revision = useRef(0);
   const joinBusy = useRef<number | null>(null);
+  const moveAttempt = useRef<{ payload: string; requestID: string } | undefined>(undefined);
   const pageBusy = useRef<number | null>(null);
   const [zones, setZones] = useState<NearbyZone[]>([]);
   const [nextOffset, setNextOffset] = useState<number>();
@@ -165,7 +167,15 @@ export function useNearbyDiscovery(options: {
     try {
       if (verifySession) await applicationAuth.session();
       if (!active.current || current !== revision.current) return;
-      const result = moveSource ? await applicationAuth.moveMembership(zone.id, moveSource.zone_id, location.latitude, location.longitude, moveSource.membership_type ?? "resident") : association ? await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType, association) : await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType);
+      let result;
+      if (moveSource) {
+        const args = [zone.id, moveSource.zone_id, location.latitude, location.longitude, moveSource.membership_type ?? "resident"] as const;
+        const payload = JSON.stringify(args);
+        if (moveAttempt.current?.payload !== payload) moveAttempt.current = { payload, requestID: randomUUID() };
+        result = await applicationAuth.moveMembership(...args, moveAttempt.current.requestID);
+      } else {
+        result = association ? await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType, association) : await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType);
+      }
       if (result.zone_id !== zone.id || (result.status !== "approved" && result.status !== "pending" && result.status !== "rejected")) {
         if (active.current && current === revision.current) setError("Could not confirm the status of your join request.");
         return;
@@ -174,7 +184,7 @@ export function useNearbyDiscovery(options: {
         setStatus("joined");
         onJoined.current({ zoneID: zone.id, name: zone.name, status: result.status, membershipType: result.membership_type, ...(result.workflows ? { workflows: result.workflows } : {}) });
       }
-      if (result.status === "approved" && cache?.current()) void cache.invalidate([customerResources.memberships]);
+      if (cache?.current()) void cache.invalidate([...(result.status === "approved" ? [customerResources.memberships] : []), ["customer", "approval-workflows"]]);
     } catch (reason) {
       if (!active.current || current !== revision.current) return;
       if (reason instanceof ApplicationAuthError && reason.status === 409 && reason.code === "already_member") {

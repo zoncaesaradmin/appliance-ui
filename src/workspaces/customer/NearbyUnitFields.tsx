@@ -1,3 +1,4 @@
+import { randomUUID } from "../../lib/randomUUID";
 import { useEffect, useState } from "react";
 import { applicationAuth, type UnitAssociationSelection } from "../../lib/applicationAuth";
 import type { components } from "../../openapi-types";
@@ -24,6 +25,7 @@ export function NearbyUnitFields({ zoneID, latitude, longitude, selection, ready
   const units = directory.data?.units ?? [];
   const total = directory.data?.total ?? units.length;
   const hasUnits = total > 0 || q !== "" || offset > 0 || !!picked;
+  const canRequestZonityAdmin = directory.data?.can_request_zonity_admin === true;
 
   useEffect(() => {
     if (!directory.data || q || offset !== 0 || ready || selection) return;
@@ -34,20 +36,26 @@ export function NearbyUnitFields({ zoneID, latitude, longitude, selection, ready
 
   function choose(unit: Unit) {
     setPicked(unit);
-    onChange({ request_id: crypto.randomUUID(), unit_id: unit.id, relationship: "occupant" }, true);
+    onChange({ request_id: randomUUID(), unit_id: unit.id, relationship: "occupant" }, true);
   }
 
   useEffect(() => {
     if (!ready && !selection && !q && offset === 0 && directory.data?.units.length === 1 && (directory.data.total ?? 1) === 1) {
       const unit = directory.data.units[0];
       setPicked(unit);
-      onChange({ request_id: crypto.randomUUID(), unit_id: unit.id, relationship: "occupant" }, true);
+      onChange({ request_id: randomUUID(), unit_id: unit.id, relationship: "occupant" }, true);
     }
   }, [ready, selection, q, offset, directory.data, onChange]);
 
+  useEffect(() => {
+    if (directory.data && !canRequestZonityAdmin && selection?.request_zone_admin) {
+      onChange({ ...selection, request_zone_admin: false, request_id: randomUUID() }, true);
+    }
+  }, [directory.data, canRequestZonityAdmin, selection, onChange]);
+
   function update(next: Partial<UnitAssociationSelection>) {
     if (!selection) return;
-    onChange({ ...selection, ...next, request_id: crypto.randomUUID() }, true);
+    onChange({ ...selection, ...next, request_id: randomUUID() }, true);
   }
 
   return <div className="workspace-section">
@@ -90,8 +98,10 @@ export function NearbyUnitFields({ zoneID, latitude, longitude, selection, ready
         </select>
       </label>
       {selection.relationship !== "non_occupying_owner" && <>
-        <label className="workspace-choice"><input className="workspace-choice__input" type="checkbox" disabled={disabled} checked={!!selection.request_zone_admin} onChange={event => update({ request_zone_admin: event.target.checked })} /> Request Zonity Admin access</label>
-        <p className="workspace-muted">{directory.data?.has_zonity_admin ? "The existing Zonity Admin Team reviews requests." : "The first eligible Zonity Admin can be approved automatically."}</p>
+        {canRequestZonityAdmin && <>
+          <label className="workspace-choice"><input className="workspace-choice__input" type="checkbox" disabled={disabled} checked={!!selection.request_zone_admin} onChange={event => update({ request_zone_admin: event.target.checked })} /> Request Zonity Admin access</label>
+          <p className="workspace-muted">{directory.data?.has_zonity_admin ? "The existing Zonity Admin Team reviews requests." : "The first eligible Zonity Admin can be approved automatically."}</p>
+        </>}
         <label className="workspace-choice"><input className="workspace-choice__input" type="checkbox" disabled={disabled} checked={!!selection.request_unit_admin} onChange={event => update({ request_unit_admin: event.target.checked })} /> Request Unit Admin access</label>
         <p className="workspace-muted">{picked?.has_admin ? "The existing Unit Admin Team reviews requests." : picked?.has_owner || selection.relationship === "occupying_owner" ? "The first eligible Unit Admin can be approved automatically." : "Unit Admin access awaits an approved owner."}</p>
       </>}

@@ -23,7 +23,7 @@ import { WorkspaceBack } from "../platform/components/WorkspaceBack";
 import { compareZonityNames, MoreZonities, zonityDistance } from "../platform/components/ZonityPicker";
 import { WorkspaceDialog } from "../platform/components/WorkspaceDialog";
 import { MemberUnitControl } from "../workspaces/customer/MemberUnitPicker";
-import { workflowStatus, workflowTitle } from "../workspaces/customer/ApprovalWorkflowPanel";
+import { ApprovalWorkflowPanel, workflowStatus, workflowTitle } from "../workspaces/customer/ApprovalWorkflowPanel";
 import { NearbyUnitFields } from "../workspaces/customer/NearbyUnitFields";
 import "../workspaces/customer/offerings.css";
 
@@ -186,6 +186,7 @@ function ApplicationJoinResult({ result }: { result: ZonityJoinResult }) {
     <FeedbackMessage ref={announcement} tone={status === "rejected" ? "error" : status === "approved" ? "success" : "pending"}
       tabIndex={-1}>{messages[status]}</FeedbackMessage>
     {!!result.workflows?.length && <ul className="workspace-list">{result.workflows.map(workflow => <li key={workflow.id}>{workflowTitle(workflow)} · {workflowStatus(workflow)}</li>)}</ul>}
+    {status === "pending" && <ResourceLink className="button button--secondary" href={customerMembershipStatusPath}>Manage pending requests</ResourceLink>}
     {status === "approved" && joined && <div className="workspace-actions"><MemberUnitControl membership={joined} /></div>}
     {result.status === "approved" && !joined && <>
       <ResourceState {...membership} label="zonity memberships" quiet />
@@ -311,6 +312,7 @@ function MyZonitiesPage({ onJoined }: { onJoined: (result: ZonityJoinResult) => 
         </tbody>
       </table>
     </div>}
+    <ApprovalWorkflowPanel onChanged={() => membership.reconcile()} />
     {joinOpener && <NearbyJoinDialog opener={joinOpener} memberships={memberships} onClose={() => setJoinOpener(null)} onJoined={onJoined} />}
   </section>;
 }

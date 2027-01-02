@@ -1,3 +1,4 @@
+import { randomUUID } from "./randomUUID";
 import { createCookieRequest } from "../platform/api/cookieRequest";
 import { createCookieSession } from "../platform/api/cookieSession";
 import type { components } from "../openapi-types";
@@ -162,10 +163,10 @@ export const applicationAuth = {
     const query = new URLSearchParams({ zonity_id: zoneID, latitude: String(latitude), longitude: String(longitude), q, offset: String(offset), limit: "50" });
     return request<components["schemas"]["MemberUnitDirectory"]>(`/api/app/v1/onboarding/units?${query}`, "Could not load Zonity Units.", { signal });
   },
-  moveMembership(zoneID: string, sourceZoneID: string, latitude: number, longitude: number, membershipType: MembershipType): Promise<{ zone_id: string; status: string; membership_type: MembershipType; workflows: ApprovalWorkflow[] }> {
+  moveMembership(zoneID: string, sourceZoneID: string, latitude: number, longitude: number, membershipType: MembershipType, requestID = randomUUID()): Promise<{ zone_id: string; status: string; membership_type: MembershipType; workflows: ApprovalWorkflow[] }> {
     return request<{ workflows: ApprovalWorkflow[] }>(`/api/app/v1/onboarding/workflows?${new URLSearchParams({ zonity_id: zoneID })}`, "Could not submit the membership move.", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "zone-membership-amendment", request_id: crypto.randomUUID(), source_zone_id: sourceZoneID, latitude, longitude, membership_type: membershipType })
+      body: JSON.stringify({ kind: "zone-membership-amendment", request_id: requestID, source_zone_id: sourceZoneID, latitude, longitude, membership_type: membershipType })
     }).then(result => ({ zone_id: zoneID, status: result.workflows[0]?.activation === "effective" ? "approved" : result.workflows[0]?.status === "rejected" ? "rejected" : "pending", membership_type: membershipType, workflows: result.workflows }));
   },
   join(zoneID: string, latitude: number, longitude: number, membershipType: MembershipType, association?: UnitAssociationSelection): Promise<{ zone_id: string; status: string; approval_mode: string; membership_type?: MembershipType; workflows?: ApprovalWorkflow[] }> {

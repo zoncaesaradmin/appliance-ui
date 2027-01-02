@@ -100,7 +100,7 @@ function OfficePage() {
           <button className="button button--primary" disabled={action.working}>{role === "admin" ? "Request Admin appointment" : "Add to team"}</button>
         </form>}
       </section>}
-      {selected?.role === "admin" && <><ApprovalWorkflowPanel key={`approvals-${selected.id}`} zonity={selected.id} parent /><UnitDirectoryEditor key={selected.id} zonity={selected.id} audience="office" /></>}
+      {selected?.role === "admin" && <><ApprovalWorkflowPanel key={`approvals-${selected.id}`} zonity={selected.id} parent onChanged={() => office.reconcile()} /><UnitDirectoryEditor key={selected.id} zonity={selected.id} audience="office" /></>}
       {!!data.requests?.length && <section className="workspace-resource">
         <h2>Admin appointment status</h2>
         {data.requests.map(request => <p key={request.id}>{request.zonity_name ?? [...assigned, ...eligible].find(zone => zone.id === request.zonity_id)?.name ?? "Zonity"} · {request.status === "pending" ? "Awaiting review" : request.status}</p>)}

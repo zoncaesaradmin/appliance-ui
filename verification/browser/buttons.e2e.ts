@@ -201,6 +201,42 @@ for (const viewport of [narrow, desktop]) {
   });
 }
 
+test("shared Zonity onboarding and membership management respect the server's Admin eligibility", async ({ page, context, arrange }) => {
+  await arrange();
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 12.97, longitude: 77.59 });
+  const zonity = { id: "shared-zonity", name: "Shared community", access_scope: "platform_shared", operator_account_id: "other-operator", latitude: 12.97, longitude: 77.59, distance_km: 0 };
+  const unit = { id: "shared-unit", name: "SB-001", has_owner: true };
+  let joined = false;
+  await page.route("**/api/app/v1/onboarding/memberships", route => route.fulfill({ json: { memberships: joined ? [
+    { zone_id: zonity.id, name: zonity.name, membership_type: "resident", has_unit_directory: false }
+  ] : [] } }));
+  await page.route("**/api/app/v1/onboarding/nearby", route => route.fulfill({ json: { zones: [zonity] } }));
+  await page.route("**/api/app/v1/onboarding/units?*", route => route.fulfill({ json: {
+    units: [unit], total: 1, has_zonity_admin: true, can_request_zonity_admin: false
+  } }));
+  await page.route("**/api/app/v1/onboarding/join", route => {
+    const input = route.request().postDataJSON();
+    expect(input.association).toMatchObject({ unit_id: unit.id, relationship: "occupant", request_unit_admin: true });
+    expect(input.association.request_zone_admin).toBeFalsy();
+    joined = true;
+    return route.fulfill({ json: { zone_id: zonity.id, membership_type: "resident", status: "approved", approval_mode: "auto_no_admin" } });
+  });
+  await page.route("**/api/app/v1/onboarding/workflows?*", route => route.fulfill({ json: { workflows: [], can_request_zonity_admin: false } }));
+  await page.goto("/app/discover");
+  await page.getByRole("radio", { name: /Shared community/ }).check();
+  await expect(page.getByRole("combobox", { name: "Relationship" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Request Zonity Admin access" })).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Request Unit Admin access" }).check();
+  await page.getByRole("button", { name: "Request access" }).click();
+  await expect(page.getByText("You joined Shared community.")).toBeVisible();
+  await page.goto("/app/memberships");
+  await page.getByRole("button", { name: `Manage membership in ${zonity.name}` }).click();
+  const dialog = page.getByRole("dialog", { name: "Manage Zonity membership" });
+  await expect(dialog.getByRole("button", { name: "Leave Zonity" })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Request Zonity Admin access" })).toHaveCount(0);
+});
+
 for (const audience of [
   { name: "customer", path: "/app", phone: "Mobile number", verify: "Continue" },
   { name: "provider", path: "/provider", phone: "Work mobile number", verify: "Continue to workspace" }
@@ -311,7 +347,7 @@ for (const viewport of [narrow, desktop]) {
     await page.route("**/api/app/v1/onboarding/units?*", route => {
       const q = new URL(route.request().url()).searchParams.get("q") ?? "";
       const results = units.filter(unit => unit.name.includes(q));
-      return route.fulfill({ json: { units: results, total: results.length, has_zonity_admin: true } });
+      return route.fulfill({ json: { units: results, total: results.length, has_zonity_admin: true, can_request_zonity_admin: true } });
     });
     let submission: Record<string, unknown> | undefined;
     await page.route("**/api/app/v1/onboarding/join", route => {

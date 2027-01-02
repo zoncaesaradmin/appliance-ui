@@ -26,6 +26,7 @@ vi.mock("../components", () => ({
 let element: HTMLDivElement;
 let root: Root;
 const getCurrentPosition = vi.fn();
+const workflowFetch = vi.fn();
 const zone = { id: "zone-1", name: "Nearby community", latitude: 12, longitude: 77, distance_km: 1, inside_boundary: true };
 const approved = { zone_id: zone.id, status: "approved", approval_mode: "auto_no_admin" };
 beforeEach(() => {
@@ -34,6 +35,11 @@ beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   element = document.createElement("div"); document.body.append(element); root = createRoot(element);
   vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
+  vi.stubGlobal("fetch", workflowFetch);
+  workflowFetch.mockImplementation(async (path: string) => {
+    if (path.startsWith("/api/app/v1/onboarding/workflows")) return Response.json({ workflows: [] });
+    throw new Error(`Unmocked request: ${path}`);
+  });
   getCurrentPosition.mockImplementation((success) => success({ coords: { latitude: 12, longitude: 77, accuracy: 10 } }));
   commerce.menus.mockResolvedValue({ menus: [], items: [] });
   commerce.activity.mockResolvedValue({ orders: [], summary: { total: 0, in_progress: 0, completed: 0 } });
@@ -44,7 +50,7 @@ beforeEach(() => {
   ] });
   api.memberships.mockResolvedValue({ memberships: [] });
   api.nearby.mockResolvedValue({ zones: [zone] });
-  api.units.mockResolvedValue({ units: [] });
+  api.units.mockResolvedValue({ units: [], can_request_zonity_admin: true });
   api.join.mockResolvedValue(approved);
   api.session.mockResolvedValue({ authenticated: true });
 });
@@ -797,11 +803,14 @@ it("shows submitted feedback as read-only on a completed order", async () => {
 });
 
 for (const surface of ["dialog", "page"] as const) {
-  it(`submits selected Zonity Unit and optional Admin roles from ${surface}`, async () => {
+  it(`submits selected Zonity Unit and optional Admin roles from ${surface} without secure-context UUID support`, async () => {
+    const originalUUID = crypto.randomUUID;
+    Object.defineProperty(crypto, "randomUUID", { configurable: true, value: undefined });
+    try {
     api.units.mockResolvedValue({ units: [
       { id: "unit-a", name: "145-001" },
       { id: "unit-b", name: "146-001", has_owner: true, has_admin: true }
-    ], total: 2 });
+    ], total: 2, can_request_zonity_admin: true });
     await render(surface);
     await act(async () => element.querySelector<HTMLInputElement>('input[type="radio"]')!.click());
     await chooseMembershipType("unit-b");
@@ -811,9 +820,10 @@ for (const surface of ["dialog", "page"] as const) {
     await act(async () => checkboxes.forEach(checkbox => checkbox.click()));
     await click("Request access");
     expect(api.join).toHaveBeenCalledWith(zone.id, 12, 77, "resident", expect.objectContaining({
-      request_id: expect.any(String), unit_id: "unit-b", relationship: "occupying_owner",
+      request_id: expect.stringMatching(/^[a-f0-9-]{36}$/), unit_id: "unit-b", relationship: "occupying_owner",
       request_zone_admin: true, request_unit_admin: true
     }));
+    } finally { Object.defineProperty(crypto, "randomUUID", { configurable: true, value: originalUUID }); }
   });
 }
 
@@ -822,6 +832,7 @@ it.each(["dialog", "page"] as const)("submits an explicit Zonity move from the %
   api.memberships.mockResolvedValue({ memberships: [{ zone_id: zone.id, name: zone.name, membership_type: "resident" }] });
   const destination = { ...zone, id: "next", name: "Next community" };
   api.nearby.mockResolvedValue({zones:[zone,destination]});
+  api.moveMembership.mockRejectedValueOnce(new Error("Lost acknowledgement"));
   api.moveMembership.mockResolvedValue({zone_id:destination.id,status:"pending",membership_type:"resident",workflows:[]});
   await open(surface === "dialog" ? "/app/memberships" : "/app/discover");
   if(surface === "dialog") await click("Join a Zonity");
@@ -830,6 +841,34 @@ it.each(["dialog", "page"] as const)("submits an explicit Zonity move from the %
   await act(async () => {choice.value=zone.id;choice.dispatchEvent(new Event("change",{bubbles:true}));});
   expect(element.textContent).toContain("remain active until the move is approved");
   await click("Request access");
-  expect(api.moveMembership).toHaveBeenCalledWith(destination.id,zone.id,12,77,"resident");
+  await click("Request access");
+  expect(api.moveMembership).toHaveBeenCalledTimes(2);
+  expect(api.moveMembership).toHaveBeenCalledWith(destination.id,zone.id,12,77,"resident",expect.any(String));
+  expect(api.moveMembership.mock.calls[1]).toEqual(api.moveMembership.mock.calls[0]);
   expect(api.join).not.toHaveBeenCalled();
+});
+
+it("recovers personal pending requests without active membership and accepts an invitation in its own Zonity", async () => {
+  const pending = { id: "invite", kind: "unit-admin-recovery", scope: "unit", status: "approved", activation: "waiting", review_required: false,
+    personal: true, target_id: "member", version: 2, zonity_id: "zone-invite", zonity_name: "Inviting court", unit_name: "100-001", acceptance_required: true,
+    can_accept: true, can_cancel: true };
+  let accepted = false;
+  workflowFetch.mockImplementation(async (path: string, init: RequestInit) => {
+    if (init.method === "POST") {
+      expect(path).toBe("/api/app/v1/onboarding/workflows?zonity_id=zone-invite");
+      expect(JSON.parse(String(init.body))).toMatchObject({ kind: "accept-invitation", reference_id: "invite", version: 2 });
+      accepted = true;
+      return Response.json({ workflows: [{ ...pending, activation: "effective" }] });
+    }
+    expect(path).toBe("/api/app/v1/onboarding/workflows");
+    return Response.json({ workflows: accepted ? [] : [pending] });
+  });
+  await open("/app/memberships");
+  expect(element.textContent).toContain("Inviting court · Restore Unit Admin access · 100-001");
+  expect(element.textContent).toContain("Awaiting invitation acceptance");
+  expect(element.textContent).not.toContain("Leave Zonity");
+  await click("Accept invitation");
+  await click("Confirm accept invitation");
+  expect(element.textContent).toContain("No requests yet.");
+  expect(element.textContent).not.toContain("Inviting court");
 });

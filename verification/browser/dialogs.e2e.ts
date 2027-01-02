@@ -273,7 +273,7 @@ for (const viewport of [{ width: 320, height: 720 }, { width: 1440, height: 900 
         failedRead = true;
         return route.fulfill({ status: 503, json: { detail: "The unit directory is unavailable." } });
       }
-      return route.fulfill({ json: { units: [unit, { id: "other-001", name: "Maple-001", prefix:"Maple" }], prefixes:["SB","Maple"],suffix_format:"numeric",total:2,selected } });
+      return route.fulfill({ json: { units: [unit, { id: "other-001", name: "Maple-001", prefix:"Maple" }], prefixes:["SB","Maple"],suffix_format:"numeric",total:2,selected, can_request_zonity_admin: true } });
     });
 
     await page.route("**/api/app/v1/onboarding/workflows?*", route => {
@@ -318,8 +318,9 @@ test("unit move preserves the current unit while review is pending and permits w
   const destination = { id: "unit-b", name: "SB-002", prefix: "SB" };
   const base = {scope:"unit",target_id:"member",personal:true,review_required:false,version:3,status:"approved",activation:"effective"};
   let move: Record<string, unknown> | undefined;
+  const moveRequestIDs: string[] = [];
   await page.route("**/api/app/v1/onboarding/memberships", route => route.fulfill({json:{memberships:[{zone_id:"greenwood",name:locality,membership_type:"resident",has_unit_directory:true,unit_name:source.name}]}}));
-  await page.route("**/api/app/v1/onboarding/units?*", route => route.fulfill({json:{units:[source,destination],prefixes:["SB"],suffix_format:"numeric",total:2,selected:source}}));
+  await page.route("**/api/app/v1/onboarding/units?*", route => route.fulfill({json:{units:[source,destination],prefixes:["SB"],suffix_format:"numeric",total:2,selected:source,can_request_zonity_admin:true}}));
   await page.route("**/api/app/v1/onboarding/workflows?*", route => {
     if (route.request().method() === "POST") {
       const cmd = route.request().postDataJSON();
@@ -329,7 +330,8 @@ test("unit move preserves the current unit while review is pending and permits w
         return route.fulfill({json:{workflows:[move]}});
       }
       expect(cmd).toMatchObject({kind:"unit-membership-amendment",source_unit_id:source.id,unit_id:destination.id});
-      move = {...base,id:"move-request",unit_id:destination.id,unit_name:destination.name,kind:cmd.kind,status:"pending",activation:"waiting",version:1,can_cancel:true,pending_reason:"Awaiting authorized Admin review"};
+      moveRequestIDs.push(cmd.request_id);
+      move = {...base,id:moveRequestIDs.length === 1 ? "move-request" : "new-move-request",unit_id:destination.id,unit_name:destination.name,kind:cmd.kind,status:"pending",activation:"waiting",version:1,can_cancel:true,pending_reason:"Awaiting authorized Admin review"};
       return route.fulfill({json:{workflows:[move]}});
     }
     return route.fulfill({json:{workflows:[{...base,id:"current-occupancy",unit_id:source.id,unit_name:source.name,kind:"unit-membership"},{...base,id:"current-owner",unit_id:source.id,unit_name:source.name,kind:"unit-ownership-claim"},{...base,id:"another-occupancy",unit_id:"unit-c",unit_name:"SB-003",kind:"unit-membership"},...(move?[move]:[])]}});
@@ -347,8 +349,116 @@ test("unit move preserves the current unit while review is pending and permits w
   await dialog.getByRole("button",{name:"Withdraw request",exact:true}).click();
   await dialog.getByRole("button",{name:"Confirm withdraw request",exact:true}).click();
   await expect(dialog.getByText("Withdrawn",{exact:true})).toBeVisible();
+  await dialog.getByRole("button",{name:"Confirm SB-002"}).click();
+  await expect(dialog.getByText("Awaiting authorized Admin review",{exact:true})).toBeVisible();
+  expect(moveRequestIDs).toHaveLength(2);
+  expect(moveRequestIDs[1]).not.toBe(moveRequestIDs[0]);
   await dialog.getByRole("button",{name:"Close"}).click();
   await expect(page.getByRole("button",{name:`SB-001, your unit in ${locality}`})).toBeVisible();
+});
+
+test("pending admission survives reload and retries withdrawal with one request identity on private HTTP", async ({ page, arrange }) => {
+  await arrange();
+  await page.addInitScript(() => Object.defineProperty(crypto, "randomUUID", { configurable: true, value: undefined }));
+  await page.route("**/api/app/v1/onboarding/memberships", route => route.fulfill({ json: { memberships: [] } }));
+  const pending = {
+    id: "admission-request", zonity_id: "joinable-greenwood", zonity_name: locality,
+    target_id: "member", personal: true, scope: "zonity", kind: "zone-membership",
+    version: 2, status: "pending", activation: "waiting", review_required: true,
+    pending_reason: "Awaiting authorized Zonity Admin review", can_cancel: true,
+  };
+  let withdrawn = false;
+  const requestIDs: string[] = [];
+  await page.route(url => url.pathname === "/api/app/v1/onboarding/workflows", route => {
+    const query = new URL(route.request().url()).searchParams;
+    if (route.request().method() === "GET") {
+      expect(query.has("zonity_id")).toBe(false);
+      return route.fulfill({ json: { workflows: withdrawn ? [] : [pending] } });
+    }
+    expect(route.request().method()).toBe("POST");
+    expect(query.get("zonity_id")).toBe(pending.zonity_id);
+    const command = route.request().postDataJSON();
+    expect(command).toMatchObject({ kind: "withdraw-request", reference_id: pending.id, version: pending.version });
+    expect(command.request_id).toMatch(/^[a-f0-9-]{36}$/);
+    requestIDs.push(command.request_id);
+    if (requestIDs.length === 1) return route.fulfill({ status: 503, json: { detail: "Request unavailable" } });
+    withdrawn = true;
+    return route.fulfill({ json: { workflows: [{ ...pending, status: "withdrawn", activation: "closed", can_cancel: false }] } });
+  });
+  await page.goto("/app/memberships");
+  await expect(page.getByText(`${locality} · Zonity membership`, { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Awaiting authorized Zonity Admin review", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Leave Zonity" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Withdraw request", exact: true }).click();
+  const confirm = page.getByRole("button", { name: "Confirm withdraw request" });
+  await confirm.click();
+  await expect(page.getByRole("alert")).toContainText("Request unavailable");
+  await confirm.click();
+  await expect(page.getByText("No requests yet.")).toBeVisible();
+  expect(requestIDs).toHaveLength(2);
+  expect(requestIDs[1]).toBe(requestIDs[0]);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Withdraw request" })).toHaveCount(0);
+});
+
+test("resubmitting an older effective unit retains the service's current unit after reconciliation", async ({ page, arrange }) => {
+  await arrange();
+  const older = { id: "unit-a", name: "SB-001", prefix: "SB" };
+  const current = { id: "unit-b", name: "SB-002", prefix: "SB" };
+  const workflow = { id: "earlier-grant", kind: "unit-membership", scope: "unit", target_id: "member", personal: true,
+    unit_id: older.id, unit_name: older.name, version: 3, status: "approved", activation: "effective", review_required: false };
+  await page.route("**/api/app/v1/onboarding/memberships", route => route.fulfill({ json: { memberships: [
+    { zone_id: "greenwood", name: locality, membership_type: "resident", has_unit_directory: true, unit_name: current.name }
+  ] } }));
+  await page.route("**/api/app/v1/onboarding/units?*", route => route.fulfill({ json: {
+    units: [older, current], total: 2, selected: current, prefixes: ["SB"], suffix_format: "numeric", can_request_zonity_admin: true
+  } }));
+  await page.route("**/api/app/v1/onboarding/workflows?*", route => {
+    if (route.request().method() === "POST") expect(route.request().postDataJSON()).toMatchObject({ association: { unit_id: older.id } });
+    return route.fulfill({ json: { workflows: [workflow] } });
+  });
+  await page.goto("/app/memberships");
+  const opener = page.getByRole("button", { name: `${current.name}, your unit in ${locality}` });
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Your unit" });
+  await dialog.getByRole("button", { name: older.name, exact: true }).click();
+  await dialog.getByRole("button", { name: `Confirm ${older.name}` }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toHaveText(current.name);
+  await opener.click();
+  await expect(dialog.getByRole("button", { name: current.name, exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("non-resident membership offers only ownership until residency is approved", async ({ page, arrange }) => {
+  await arrange();
+  const unit = { id: "unit-a", name: "SB-001", prefix: "SB" };
+  let claimed = false;
+  await page.route("**/api/app/v1/onboarding/memberships", route => route.fulfill({ json: { memberships: [
+    { zone_id: "greenwood", name: locality, membership_type: "non_resident", has_unit_directory: true }
+  ] } }));
+  await page.route("**/api/app/v1/onboarding/units?*", route => route.fulfill({ json: { units: [unit], total: 1, can_request_zonity_admin: false } }));
+  const ownership = { id: "claim", kind: "unit-ownership-claim", scope: "unit", target_id: "member", personal: true,
+    unit_id: unit.id, unit_name: unit.name, status: "approved", activation: "effective", version: 2, review_required: false };
+  await page.route("**/api/app/v1/onboarding/workflows?*", route => {
+    if (route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toMatchObject({ association: {
+        unit_id: unit.id, relationship: "non_occupying_owner", request_unit_admin: false
+      } });
+      claimed = true;
+    }
+    return route.fulfill({ json: { workflows: claimed ? [ownership] : [], can_request_zonity_admin: false } });
+  });
+  await page.goto("/app/memberships");
+  await page.getByRole("button", { name: `Your unit in ${locality}` }).click();
+  const dialog = page.getByRole("dialog", { name: "Your unit" });
+  await dialog.getByRole("button", { name: unit.name, exact: true }).click();
+  await expect(dialog.getByRole("combobox", { name: "Relationship" })).toHaveValue("non_occupying_owner");
+  await expect(dialog.getByRole("combobox", { name: "Relationship" }).locator("option")).toHaveCount(1);
+  await expect(dialog.getByRole("checkbox", { name: "Request Unit Admin access" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Change to resident membership" })).toBeVisible();
+  await dialog.getByRole("button", { name: `Confirm ${unit.name}` }).click();
+  await expect(dialog.getByRole("button", { name: "Withdraw ownership" })).toBeVisible();
 });
 
 test("invitation acceptance and ownership evidence use the exact request version", async ({page,arrange}) => {

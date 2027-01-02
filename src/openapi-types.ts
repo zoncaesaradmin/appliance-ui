@@ -3565,7 +3565,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List customer and scoped Unit Admin approval requests */
+        /**
+         * List customer and scoped Unit Admin approval requests
+         * @description With a Zonity, return authorized personal and Unit Admin requests. Without a Zonity, return only the signed-in customer's own unresolved workflows across Zonities.
+         */
         get: operations["listCustomerApprovalWorkflows"];
         put?: never;
         /** Submit unit association or membership workflow */
@@ -6065,6 +6068,8 @@ export interface components {
             next_offset?: number;
             units: components["schemas"]["MemberUnitChoice"][];
             has_zonity_admin?: boolean;
+            /** @description Whether this member can request Zonity Admin access in the owning operator account. Membership prerequisites still apply. */
+            can_request_zonity_admin: boolean;
         };
         GeoZoneCreate: {
             /** @description Nonblank and at most 120 UTF-8 bytes. */
@@ -6126,6 +6131,8 @@ export interface components {
             /** @enum {string} */
             scope: "zonity" | "unit";
             target_id: string;
+            zonity_id?: string;
+            zonity_name?: string;
             unit_id?: string;
             unit_name?: string;
             /** @enum {string} */
@@ -6152,6 +6159,8 @@ export interface components {
             pending_reason?: string;
         };
         ZonityApprovalWorkflowList: {
+            /** @description The scoped customer request list reports whether this member is eligible to request Zonity Admin access. */
+            can_request_zonity_admin?: boolean;
             workflows: components["schemas"]["ZonityApprovalWorkflow"][];
             notifications?: {
                 id: string;
@@ -17995,8 +18004,8 @@ export interface operations {
     };
     listCustomerApprovalWorkflows: {
         parameters: {
-            query: {
-                zonity_id: components["parameters"]["UnitDirectoryZonity"];
+            query?: {
+                zonity_id?: components["schemas"]["ProviderSetupZonityID"];
             };
             header?: never;
             path?: never;

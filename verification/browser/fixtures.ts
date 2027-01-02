@@ -135,7 +135,7 @@ export const test = base.extend<{ arrange: (scenario?: Scenario) => Promise<void
             case "/api/app/v1/auth/session":
             case "/api/provider/v1/auth/session": return reply({ authenticated: true });
             case "/api/app/v1/onboarding/units":
-              return route.fulfill({ json: { units: [], total: 0 } });
+              return route.fulfill({ json: { units: [], total: 0, can_request_zonity_admin: true } });
             case "/api/app/v1/onboarding/workflows":
             case "/api/provider/v1/office/workflows":
               return route.fulfill({ json: { workflows: [] } });

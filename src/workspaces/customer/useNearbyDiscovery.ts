@@ -53,10 +53,11 @@ export function useNearbyDiscovery(options: {
   const memberZoneIDs = new Set([...(options.memberships ?? []).map(item => item.zone_id), ...confirmedMemberZones]);
   const selected = memberZoneIDs.has(selectedZoneID) ? "" : selectedZoneID;
   const hasJoinableZone = zones.some(zone => !memberZoneIDs.has(zone.id));
+  const [moveSource, setMoveSource] = useState<ActiveMembership>();
   const [membershipType, setMembershipType] = useState<MembershipType>(defaultMembershipType);
   const [unitChoice, setUnitChoice] = useState<{ zoneID: string; ready: boolean; selection?: UnitAssociationSelection }>({ zoneID: "", ready: false });
-  const unitReady = unitChoice.zoneID === selected && unitChoice.ready;
-  const association = unitReady ? unitChoice.selection : undefined;
+  const unitReady = !!moveSource || unitChoice.zoneID === selected && unitChoice.ready;
+  const association = unitReady && !moveSource ? unitChoice.selection : undefined;
   const selectAssociation = useCallback((selection: UnitAssociationSelection | undefined, ready: boolean) => {
     setUnitChoice({ zoneID: selected, ready, selection });
     if (selection) setMembershipType(selection.relationship === "non_occupying_owner" ? "non_resident" : "resident");
@@ -72,7 +73,7 @@ export function useNearbyDiscovery(options: {
     if (joinBusy.current !== null) return;
     const current = ++revision.current;
     setNextOffset(undefined); setLoadingMore(false); setPageError("");
-    setLocation(nextLocation); setLocationSource(source); setSelected(""); setMembershipType(defaultMembershipType); setZones([]); setError(""); setDuplicateZoneID("");
+    setLocation(nextLocation); setLocationSource(source); setSelected(""); setMoveSource(undefined); setMembershipType(defaultMembershipType); setZones([]); setError(""); setDuplicateZoneID("");
     setChoosingAnother(false); setLocationNeedsSearch(false); setStatus("loading");
     if (locationStorageKey) {
       try { window.sessionStorage.setItem(locationStorageKey, JSON.stringify(nextLocation)); } catch { /* Storage is an optional map fallback. */ }
@@ -91,7 +92,7 @@ export function useNearbyDiscovery(options: {
     if (joinBusy.current !== null) return;
     const current = ++revision.current;
     setNextOffset(undefined); setLoadingMore(false); setPageError("");
-    setError(""); setDuplicateZoneID(""); setSelected(""); setMembershipType(defaultMembershipType); setZones([]); setChoosingAnother(false); setStatus("locating");
+    setError(""); setDuplicateZoneID(""); setSelected(""); setMoveSource(undefined); setMembershipType(defaultMembershipType); setZones([]); setChoosingAnother(false); setStatus("locating");
     void readCurrentLocation().then(coords => {
       if (active.current && current === revision.current) void findNearby({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy });
     }, (reason: Error) => {
@@ -141,12 +142,13 @@ export function useNearbyDiscovery(options: {
     if (joinBusy.current !== null) return;
     revision.current += 1;
     setChoosingAnother(true); setLocation({ ...nextLocation }); setLocationSource("pinned");
-    setLocationNeedsSearch(true); setZones([]); setSelected(""); setMembershipType(defaultMembershipType);
+    setLocationNeedsSearch(true); setZones([]); setSelected(""); setMoveSource(undefined); setMembershipType(defaultMembershipType);
   }
   function selectZone(zoneID: string) {
     if (memberZoneIDs.has(zoneID)) return;
     setDuplicateZoneID("");
     setSelected(zoneID);
+    setMoveSource(undefined);
     setUnitChoice({ zoneID, ready: false });
     setMembershipType(defaultMembershipType);
     setError("");
@@ -163,7 +165,7 @@ export function useNearbyDiscovery(options: {
     try {
       if (verifySession) await applicationAuth.session();
       if (!active.current || current !== revision.current) return;
-      const result = association ? await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType, association) : await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType);
+      const result = moveSource ? await applicationAuth.moveMembership(zone.id, moveSource.zone_id, location.latitude, location.longitude, moveSource.membership_type ?? "resident") : association ? await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType, association) : await applicationAuth.join(zone.id, location.latitude, location.longitude, membershipType);
       if (result.zone_id !== zone.id || (result.status !== "approved" && result.status !== "pending" && result.status !== "rejected")) {
         if (active.current && current === revision.current) setError("Could not confirm the status of your join request.");
         return;
@@ -189,5 +191,5 @@ export function useNearbyDiscovery(options: {
   }
   const mapInteractive = Boolean(location) && !joining && !["joined", "locating", "loading"].includes(status);
   const showLocationActions = !joining && !["joined", "locating", "loading"].includes(status);
-  return { zones, hasMore: nextOffset !== undefined, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, hasJoinableZone, status, selected, selectZone, membershipType, selectMembershipType, association, selectAssociation, unitReady, error, location, locationSource, choosingAnother, locationNeedsSearch, joining, findNearby, locate, join, startMapPick, selectAnother, mapInteractive, showLocationActions };
+  return { moveSource, setMoveSource, zones, hasMore: nextOffset !== undefined, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, hasJoinableZone, status, selected, selectZone, membershipType, selectMembershipType, association, selectAssociation, unitReady, error, location, locationSource, choosingAnother, locationNeedsSearch, joining, findNearby, locate, join, startMapPick, selectAnother, mapInteractive, showLocationActions };
 }

@@ -318,7 +318,7 @@ function MyZonitiesPage({ onJoined }: { onJoined: (result: ZonityJoinResult) => 
 type NearbyDiscoveryProps = { memberships?: ActiveMembership[]; onJoined: (result: ZonityJoinResult) => void };
 
 function NearbyJoinDialog(props: NearbyDiscoveryProps & { opener: HTMLButtonElement; onClose: () => void }): React.JSX.Element {
-  const { zones, hasMore, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, hasJoinableZone, status, selected, selectZone, membershipType, selectMembershipType, association, selectAssociation, unitReady, error, location, locationSource, choosingAnother, locationNeedsSearch, joining, findNearby, locate, join, startMapPick, selectAnother, mapInteractive, showLocationActions } = useNearbyDiscovery({ onJoined: props.onJoined, memberships: props.memberships });
+  const { moveSource, setMoveSource, zones, hasMore, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, hasJoinableZone, status, selected, selectZone, membershipType, selectMembershipType, association, selectAssociation, unitReady, error, location, locationSource, choosingAnother, locationNeedsSearch, joining, findNearby, locate, join, startMapPick, selectAnother, mapInteractive, showLocationActions } = useNearbyDiscovery({ onJoined: props.onJoined, memberships: props.memberships });
   const ready = status === "ready" && !locationNeedsSearch && !choosingAnother;
   const showResults = ready && zones.length > 0;
   const showLocationAction = showLocationActions && !choosingAnother && !(ready && zones.length === 0);
@@ -342,9 +342,16 @@ function NearbyJoinDialog(props: NearbyDiscoveryProps & { opener: HTMLButtonElem
       </div> : null}
       {showResults && <NearbyZoneChoices name="landing-zone" {...{ zones, hasMore, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, selected, selectZone, joining }} />}
       {ready && !showResults && <FeedbackMessage tone="empty">There are no zonities within 10 km of this location yet.</FeedbackMessage>}
-      {showResults && selected && <><NearbyUnitFields key={selected} zoneID={selected} latitude={location!.latitude} longitude={location!.longitude} selection={association} ready={unitReady} onChange={selectAssociation} disabled={joining} />{!association && unitReady && <MembershipTypeField value={membershipType} onChange={selectMembershipType} disabled={joining} />}</>}
+      {showResults && selected && <><MembershipMoveField memberships={props.memberships} value={moveSource} onChange={setMoveSource} disabled={joining} />{!moveSource && <NearbyUnitFields key={selected} zoneID={selected} latitude={location!.latitude} longitude={location!.longitude} selection={association} ready={unitReady} onChange={selectAssociation} disabled={joining} />}{!moveSource && !association && unitReady && <MembershipTypeField value={membershipType} onChange={selectMembershipType} disabled={joining} />}</>}
       {error && <FeedbackMessage tone="error">{error}</FeedbackMessage>}
   </WorkspaceDialog>;
+}
+
+function MembershipMoveField({ memberships, value, onChange, disabled }: { memberships?: ActiveMembership[]; value?: ActiveMembership; onChange: (value?: ActiveMembership) => void; disabled: boolean }) {
+  if (!memberships?.length) return null;
+  return <div className="workspace-section"><label className="workspace-field">Membership change<select className="workspace-input" disabled={disabled} value={value?.zone_id ?? ""} onChange={event => onChange(memberships.find(item => item.zone_id === event.target.value))}>
+    <option value="">Join an additional Zonity</option>{memberships.map(item => <option key={item.zone_id} value={item.zone_id}>Move {item.membership_type === "non_resident" ? "non-resident" : "resident"} membership from {item.name}</option>)}
+  </select></label>{value && <p>Your existing Zonity membership and associated unit access remain active until the move is approved. Choose your destination unit after membership is active.</p>}</div>;
 }
 
 function NearbyZoneChoices({ name, zones, hasMore, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, selected, selectZone, joining }: {
@@ -384,7 +391,7 @@ function SignedInNearbyDiscoveryPage({ onJoined }: NearbyDiscoveryProps) {
 
 function NearbyDiscoveryPage(props: NearbyDiscoveryProps): React.JSX.Element {
   const discoveryToken = new URLSearchParams(window.location.search).get("token") || "";
-  const { zones, hasMore, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, hasJoinableZone, status, selected, selectZone, membershipType, selectMembershipType, association, selectAssociation, unitReady, error, location, locationSource, choosingAnother, locationNeedsSearch, joining, findNearby, locate, join, startMapPick, selectAnother, mapInteractive } = useNearbyDiscovery({ discoveryToken, locationStorageKey: `zonited-onboarding-location:${discoveryToken || "session"}`, verifySession: true, onJoined: props.onJoined, memberships: props.memberships });
+  const { moveSource, setMoveSource, zones, hasMore, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, hasJoinableZone, status, selected, selectZone, membershipType, selectMembershipType, association, selectAssociation, unitReady, error, location, locationSource, choosingAnother, locationNeedsSearch, joining, findNearby, locate, join, startMapPick, selectAnother, mapInteractive } = useNearbyDiscovery({ discoveryToken, locationStorageKey: `zonited-onboarding-location:${discoveryToken || "session"}`, verifySession: true, onJoined: props.onJoined, memberships: props.memberships });
   const showResults = status === "ready" && zones.length > 0 && !choosingAnother;
 
   if (status === "joined") return <FeedbackMessage tone="pending">Opening your join result…</FeedbackMessage>;
@@ -410,7 +417,7 @@ function NearbyDiscoveryPage(props: NearbyDiscoveryProps): React.JSX.Element {
       {showResults && <Card headingLevel={2} title="Nearby zonities" subtitle="Choose a zonity to request access.">
         <div className="workspace-section">
           <NearbyZoneChoices name="zone" {...{ zones, hasMore, loadMore, loadingMore, pageError, memberZoneIDs, duplicateZoneID, selected, selectZone, joining }} />
-          {selected && <><NearbyUnitFields key={selected} zoneID={selected} latitude={location!.latitude} longitude={location!.longitude} selection={association} ready={unitReady} onChange={selectAssociation} disabled={joining} />{!association && unitReady && <MembershipTypeField value={membershipType} onChange={selectMembershipType} disabled={joining} />}</>}
+          {selected && <><MembershipMoveField memberships={props.memberships} value={moveSource} onChange={setMoveSource} disabled={joining} />{!moveSource && <NearbyUnitFields key={selected} zoneID={selected} latitude={location!.latitude} longitude={location!.longitude} selection={association} ready={unitReady} onChange={selectAssociation} disabled={joining} />}{!moveSource && !association && unitReady && <MembershipTypeField value={membershipType} onChange={selectMembershipType} disabled={joining} />}</>}
           {error && <FeedbackMessage tone="error">{error}</FeedbackMessage>}
           {hasJoinableZone && <div className="workspace-actions"><button className="button button--primary" type="button" disabled={!selected || !unitReady || joining} onClick={() => void join()}>Request access</button></div>}
         </div>

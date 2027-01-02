@@ -11,7 +11,8 @@ import { UnitDirectoryEditor } from "../workspaces/units/UnitDirectoryEditor";
 
 const sections = [
   { path: "/operator/zonities", label: "Units" },
-  { path: "/operator/zonities/administrators", label: "Administrators" }
+  { path: "/operator/zonities/administrators", label: "Administrators" },
+  { path: "/operator/zonities/requests", label: "Creation requests" }
 ];
 
 export function OperatorZonitiesPage({ pathname }: { pathname: string }) {
@@ -20,7 +21,7 @@ export function OperatorZonitiesPage({ pathname }: { pathname: string }) {
   return <section className="workspace-page">
     <WorkspacePageHeading title="Zonities" />
     <WorkspaceNavigation label="Zonity settings" placement="inline" pathname={pathname} destinations={sections} />
-    {pathname === "/operator/zonities/administrators" ? <OperatorZonityAdministrators /> : <OperatorUnits />}
+    {pathname === "/operator/zonities/administrators" ? <OperatorZonityAdministrators /> : pathname === "/operator/zonities/requests" ? <OperatorZonityCreationRequests /> : <OperatorUnits />}
   </section>;
 }
 
@@ -44,4 +45,18 @@ function OperatorUnits() {
     <ActionFeedback {...pageAction} workingLabel="Loading more Zonities…" />
     {selected && <UnitDirectoryEditor key={selected} zonity={selected} audience="operator" />}
   </div>;
+}
+
+function OperatorZonityCreationRequests() {
+  const requests = useResource(signal => operatorClient.listZonityCreationRequests(signal), { key: ["operator", "zonity-creation-requests"] });
+  const action = useAction();
+  return <section className="workspace-section">
+    <h2>Creation requests</h2>
+    <ResourceState {...requests} label="Zonity creation requests" empty={requests.data && !requests.data.requests.length ? "No creation requests." : undefined} />
+    <ul className="workspace-list">{(requests.data?.requests ?? []).map(item => <li key={item.id} className="workspace-section">
+      <strong>{item.name}</strong><span>{item.status === "approved" ? "Accepted for Geo creation" : item.status === "pending" ? "Awaiting operator review" : "Rejected"}</span>
+      {item.status === "pending" && <div className="workspace-actions">{(["approved", "rejected"] as const).map(status => <button key={status} className={`button ${status === "approved" ? "button--primary" : "button--secondary"}`} disabled={action.working} onClick={() => void action.run(() => operatorClient.decideZonityCreationRequest({request_id:item.id,decision:{status,version:item.version}}), requests.reconcile, status === "approved" ? "Proposal accepted for Geo creation." : "Proposal rejected.", requests.retry, item.id)}>{status === "approved" ? "Accept proposal" : "Reject proposal"}</button>)}</div>}
+    </li>)}</ul>
+    <ActionFeedback {...action} />
+  </section>;
 }

@@ -53,7 +53,7 @@ export function RouteView(props: {
   if (props.pathname === "/operator/units") {
     return <Redirect to="/operator/zonities" />;
   }
-  if (props.pathname === "/operator/zonities" || props.pathname === "/operator/zonities/administrators" || props.pathname === "/operator/zonities/collections") {
+  if (props.pathname === "/operator/zonities" || props.pathname === "/operator/zonities/administrators" || props.pathname === "/operator/zonities/requests" || props.pathname === "/operator/zonities/collections") {
     return <OperatorZonitiesPage pathname={props.pathname} />;
   }
   if (props.pathname === "/operator/users" || props.pathname.startsWith("/operator/users/")) {

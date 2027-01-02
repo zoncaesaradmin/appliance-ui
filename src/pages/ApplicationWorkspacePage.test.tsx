@@ -11,7 +11,7 @@ import { stubNativeDialog } from "../test/nativeDialog";
 
 stubNativeDialog();
 
-const api = vi.hoisted(() => ({ memberships: vi.fn(), nearby: vi.fn(), units: vi.fn(), join: vi.fn(), session: vi.fn() }));
+const api = vi.hoisted(() => ({ memberships: vi.fn(), nearby: vi.fn(), units: vi.fn(), join: vi.fn(), moveMembership: vi.fn(), session: vi.fn() }));
 const navigate = vi.hoisted(() => vi.fn());
 const commerce = vi.hoisted(() => ({ menus: vi.fn(), activity: vi.fn(), saveFeedback: vi.fn(), cart: vi.fn(), menu: vi.fn(), quantity: vi.fn(), checkout: vi.fn(), advertisements: vi.fn() }));
 vi.mock("../workspaces/commerce/api", async (original) => ({ ...await original<typeof import("../workspaces/commerce/api")>(), commerceAPI: commerce }));
@@ -241,7 +241,7 @@ it.each(["dialog", "page"] as const)("marks an existing membership and keeps oth
   await click("Request access");
   expect(api.join).not.toHaveBeenCalled();
   await act(async () => choices.querySelector("input")!.click());
-  expect(element.querySelector("select")?.value).toBe("resident");
+  expect((element.querySelector('option[value="resident"]')?.parentElement as HTMLSelectElement)?.value).toBe("resident");
 });
 
 it("closes the picker and shows the pending membership type on the join result page", async () => {
@@ -816,3 +816,20 @@ for (const surface of ["dialog", "page"] as const) {
     }));
   });
 }
+
+
+it.each(["dialog", "page"] as const)("submits an explicit Zonity move from the %s without starting a second same-class join", async surface => {
+  api.memberships.mockResolvedValue({ memberships: [{ zone_id: zone.id, name: zone.name, membership_type: "resident" }] });
+  const destination = { ...zone, id: "next", name: "Next community" };
+  api.nearby.mockResolvedValue({zones:[zone,destination]});
+  api.moveMembership.mockResolvedValue({zone_id:destination.id,status:"pending",membership_type:"resident",workflows:[]});
+  await open(surface === "dialog" ? "/app/memberships" : "/app/discover");
+  if(surface === "dialog") await click("Join a Zonity");
+  await act(async () => element.querySelector<HTMLInputElement>('input[value="next"]')!.click());
+  const choice = element.querySelector<HTMLOptionElement>(`option[value="${zone.id}"]`)!.parentElement as HTMLSelectElement;
+  await act(async () => {choice.value=zone.id;choice.dispatchEvent(new Event("change",{bubbles:true}));});
+  expect(element.textContent).toContain("remain active until the move is approved");
+  await click("Request access");
+  expect(api.moveMembership).toHaveBeenCalledWith(destination.id,zone.id,12,77,"resident");
+  expect(api.join).not.toHaveBeenCalled();
+});

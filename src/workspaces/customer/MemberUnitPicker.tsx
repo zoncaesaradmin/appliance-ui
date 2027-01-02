@@ -119,7 +119,9 @@ function MemberUnitPicker({
   const selected = picked ?? (saved?.retired ? undefined : saved);
   const [relationship, setRelationship] = useState<components["schemas"]["ZonityUnitAssociationSelection"]["relationship"]>("occupant");
   const [requestAdmin, setRequestAdmin] = useState(false);
-  const requestID = useMemo(() => crypto.randomUUID(), [selected?.id, relationship, requestAdmin]);
+  const [moveSource, setMoveSource] = useState("");
+  const moving = !!(moveSource && saved?.id === moveSource && selected?.id !== moveSource && relationship === "occupant");
+  const requestID = useMemo(() => crypto.randomUUID(), [selected?.id, relationship, requestAdmin, moveSource]);
   const workflowPath = `/api/app/v1/onboarding/workflows?${new URLSearchParams({ zonity_id: membership.zone_id })}`;
   const prefixes = directory.data?.prefixes ?? [];
   const canonicalSuffix =
@@ -177,7 +179,7 @@ function MemberUnitPicker({
                   requestJSON<components["schemas"]["ZonityApprovalWorkflowList"]>("", workflowPath, {
                     method: "POST",
                     credentials: "same-origin",
-                    body: { association: { request_id: requestID, unit_id: selected.id, relationship, request_unit_admin: requestAdmin && relationship !== "non_occupying_owner" } },
+                    body: moving ? { request_id: requestID, kind: "unit-membership-amendment", unit_id: selected.id, source_unit_id: moveSource } : { association: { request_id: requestID, unit_id: selected.id, relationship, request_unit_admin: requestAdmin && relationship !== "non_occupying_owner" } },
                   }),
                 (result) => {
                   if (result.workflows.every(workflow => workflow.activation === "effective") && relationship !== "non_occupying_owner") {
@@ -245,6 +247,7 @@ function MemberUnitPicker({
           <select className="workspace-input" value={relationship} disabled={action.working} onChange={event => {
             const value = event.target.value as typeof relationship;
             setRelationship(value);
+            setMoveSource("");
             if (value === "non_occupying_owner") setRequestAdmin(false);
           }}>
             <option value="occupant">I occupy this unit</option>
@@ -252,7 +255,9 @@ function MemberUnitPicker({
             <option value="non_occupying_owner">I own this unit and do not occupy it</option>
           </select>
         </label>
-        {relationship !== "non_occupying_owner" && <label className="workspace-choice"><input className="workspace-choice__input" type="checkbox" checked={requestAdmin} disabled={action.working} onChange={event => setRequestAdmin(event.target.checked)} /> Request Unit Admin access</label>}
+        {saved && !saved.retired && saved.id !== selected.id && relationship === "occupant" && <label className="workspace-field">Current unit association<select className="workspace-input" value={moveSource} onChange={event => { setMoveSource(event.target.value); setRequestAdmin(false); }}><option value="">Keep {saved.name} and add this unit</option><option value={saved.id}>Move occupancy from {saved.name}</option></select></label>}
+        {moving && <p>Current occupancy stays active until the move is approved. Ownership of {saved?.name} remains associated with you.</p>}
+        {!moving && relationship !== "non_occupying_owner" && <label className="workspace-choice"><input className="workspace-choice__input" type="checkbox" checked={requestAdmin} disabled={action.working} onChange={event => setRequestAdmin(event.target.checked)} /> Request Unit Admin access</label>}
       </div>}
       {!!units.length && (
         <fieldset className="unit-directory-choices">
@@ -265,7 +270,7 @@ function MemberUnitPicker({
                 className="button button--secondary"
                 aria-pressed={selected?.id === unit.id}
                 disabled={action.working}
-                onClick={() => setPicked(unit)}
+                onClick={() => { setPicked(unit); setMoveSource(""); }}
               >
                 {unit.name}
               </button>

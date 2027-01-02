@@ -68,6 +68,10 @@ test("full-page Zonity discovery spaces membership selection and request access"
   const membership = page.getByRole("combobox", { name: "Membership type" });
   const request = page.getByRole("button", { name: "Request access" });
   await page.keyboard.press("Tab");
+  const change = page.getByRole("combobox", { name: "Membership change" });
+  await expect(change).toBeFocused();
+  await expect(change).toHaveValue("");
+  await page.keyboard.press("Tab");
   await expect(membership).toBeFocused();
   await membership.selectOption("non_resident");
   await page.keyboard.press("Tab");

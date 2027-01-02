@@ -19,6 +19,8 @@ export function createOperatorClient(baseURL = "") {
   return {
     getOverview: (signal?: AbortSignal) => request<components["schemas"]["OperatorOverview"]>("/overview", { signal }),
     listOperatorProviders: async (signal?: AbortSignal) => (await request<{ providers: ProviderSummary[] }>("/providers", { signal })).providers,
+    listZonityCreationRequests: (signal?: AbortSignal) => request<components["schemas"]["ZonityCreationProposalList"]>("/providers/zone-creation-requests", { signal }),
+    decideZonityCreationRequest: (body: components["schemas"]["ZonityCreationProposalDecision"]) => request<components["schemas"]["ZonityCreationProposal"]>("/providers/zone-creation-requests", { method: "PATCH", body }),
     listZonityAdministrators: (term: string, offset: number, signal?: AbortSignal) => {
       const query = new URLSearchParams({ q: term, offset: String(offset) });
       return request<OperatorZonityAdministratorPage>(`/providers/zonity-administrators?${query}`, { signal });

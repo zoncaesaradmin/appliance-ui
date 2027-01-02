@@ -150,3 +150,20 @@ test("operator generates plotted units from multiple inclusive ranges and remove
   await expect(editor.getByRole("button",{name:"Publish units"})).toHaveCount(0);
   expect(previews).toBe(3);expect(writes).toBe(2);
 });
+
+test("operator reviews a creation proposal without creating a Geo boundary", async ({page,arrange})=>{
+  await arrange({operator:true});
+  let request={id:"proposal",name:"New Zonity",status:"pending",version:1,requested_at:"2027-01-01T00:00:00Z"};
+  await page.route("**/api/v1/operator/providers/zone-creation-requests",route=>{
+    if(route.request().method()==="PATCH"){
+      expect(route.request().postDataJSON()).toEqual({request_id:"proposal",decision:{status:"approved",version:1}});
+      request={...request,status:"approved",version:3};return route.fulfill({json:request});
+    }
+    return route.fulfill({json:{requests:[request]}});
+  });
+  await page.goto("/operator/zonities/requests");
+  await expect(page.getByText("New Zonity",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Accept proposal"}).click();
+  await expect(page.getByText("Accepted for Geo creation",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Accept proposal"})).toHaveCount(0);
+});
